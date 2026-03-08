@@ -98,6 +98,30 @@ for i = 1:size(Q, 1)
       error('fkine_fixb_body stimmt nicht gegen fkine_fixb');
     end
   end
+  % Teste Funktionen für Berechnung der MDH-Gelenkvariablen
+  if NQJ ~= NJ % Kinematische Zwangsbedingungen
+    q_mdh = %RN%_kinconstr_expl_mdh_num_varpar(q, pkin);
+    q_mdh_sym = %RN%_kinconstr_expl_mdh_sym_varpar(q, pkin);
+    test_q_mdh = q_mdh - q_mdh_sym;
+    test_q_mdh(TSS.sigma==0) = angleDiff(q_mdh(TSS.sigma==0), q_mdh_sym(TSS.sigma==0));
+    if any(abs(test_q_mdh(:)) > 1e-9)
+      error('kinconstr_expl_mdh stimmt nicht (num vs sym)');
+    end
+  else % "normaler" serieller Roboter
+    q_mdh = q;
+  end
+  % Teste gegen numerische Berechnung der direkten Kinematik direkt aus Parametern
+  [T_mdh_num, Tc_0_num] = robot_fkine_mdh(q_mdh, TSS.beta, TSS.b, TSS.alpha, TSS.a, TSS.theta, TSS.d, TSS.q_offset, TSS.sigma, TSS.v);
+  for j = 1:NJ
+    test_T_j_num = T(:,:,j) - T_mdh_num(:,:,j);
+    if any(abs(test_T_j_num(:)) > 1e-9)
+      error('joint_trafo stimmt nicht gegen mdh2tr (numerisch)');
+    end
+    test_Tc_j_num = Tc(:,:,j) - Tc_0_num(:,:,j);
+    if any(abs(test_Tc_j_num(:)) > 1e-9)
+      error('fkine stimmt nicht gegen mdh2tr (numerisch)');
+    end
+  end
 end
 fprintf('Tested forward kinematics against joint transformations for %d random joint angles.\n', size(Q, 1));
 
