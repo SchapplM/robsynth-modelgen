@@ -16,6 +16,7 @@
 echo "Generiere Dynamikfunktion (numerisch)"
 
 repo_pfad=$(pwd)/..
+tmp_pfad=$repo_pfad/workdir/tmp
 template_pfad=$repo_pfad/robot_codegen_scripts/templates_num
 
 kinematicsOnly=$1
