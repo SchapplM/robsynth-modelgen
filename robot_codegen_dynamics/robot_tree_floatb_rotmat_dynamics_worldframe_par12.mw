@@ -279,6 +279,14 @@ end if:
 <Input><Text-field prompt="&gt; " style="Maple Input" layout="Normal">taug_s := dUdq_s:</Text-field>
 </Input>
 </Group>
+<Group labelreference="L1759" drawlabel="true" applyint="true" applyrational="true" applyexponent="false">
+<Input><Text-field style="Text" layout="Normal">Entferne die Basis-Position aus der Variablen. Hat keinen Einfluss auf Gravitationsmoment, kann aber nicht immer symbolisch entfernt werden.</Text-field>
+</Input>
+</Group>
+<Group labelreference="L1760" drawlabel="true" applyint="true" applyrational="true" applyexponent="false">
+<Input><Text-field prompt="&gt; " style="Maple Input" layout="Normal">taug_s(7..NQ) := subs({X_base_s(1)=0,X_base_s(2)=0,X_base_s(3)=0}, taug_s(7..NQ)):</Text-field>
+</Input>
+</Group>
 <Group labelreference="L1674" drawlabel="true">
 <Input><Text-field prompt="&gt; " style="Maple Input" layout="Normal">save taug_s, sprintf(&quot;../codeexport/%s/tmp/gravload_par%d_maple.m&quot;, robot_name, codegen_dynpar):</Text-field>
 </Input>
@@ -738,7 +746,7 @@ end if:</Text-field>
 <Input><Text-field prompt="&gt; " style="Maple Input" layout="Normal"></Text-field>
 </Input>
 </Group><CodeEditor-ExecGroup view="presentation" labelreference="L1750" drawlabel="true" applyint="true" applyrational="true" display="code"><EC-CodeEditor id="CodeEditRegion6" expanded="true" visible="true" pixel-width="500" pixel-height="200" code-language="text/maple" autofit="true" wrapping="true" show-border="true" code-line-numbers="true">if codeexport_invdyn then
-  tau := dTdqDdt_s-dTdq_s+dUdq_s:
+  tau := dTdqDdt_s - dTdq_s + taug_s:
   # Terme vereinfachen
   if use_simplify&gt;=3 then
     tmp_t1:=time():

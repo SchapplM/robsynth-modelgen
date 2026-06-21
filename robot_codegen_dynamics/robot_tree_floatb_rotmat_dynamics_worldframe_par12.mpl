@@ -110,6 +110,8 @@ printf("%s. Generiere Dynamik (%s) für %s mit Parametersatz %d und %s\n", \
 # Gravitational Load
 # Generate
 taug_s := dUdq_s:
+# Entferne die Basis-Position aus der Variablen. Hat keinen Einfluss auf Gravitationsmoment, kann aber nicht immer symbolisch entfernt werden.
+taug_s(7..NQ) := subs({X_base_s(1)=0,X_base_s(2)=0,X_base_s(3)=0}, taug_s(7..NQ)):
 save taug_s, sprintf("../codeexport/%s/tmp/gravload_par%d_maple.m", robot_name, codegen_dynpar):
 # Matlab Export
 # Belastung der Basis (ist falsch für floatb_twist, da das Moment durch diese Wahl der verallgemeinerten Koordinaten (floatb_twist) nicht berechnet werden kann!)
@@ -399,7 +401,7 @@ end if:
 # Joint Torques
 
 if codeexport_invdyn then
-  tau := dTdqDdt_s-dTdq_s+dUdq_s:
+  tau := dTdqDdt_s - dTdq_s + taug_s:
   # Terme vereinfachen
   if use_simplify>=3 then
     tmp_t1:=time():
