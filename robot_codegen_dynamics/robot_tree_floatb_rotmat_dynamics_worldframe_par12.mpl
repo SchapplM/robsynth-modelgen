@@ -4,9 +4,9 @@
 # Berechnung der inversen Dynamik
 # 
 # Dateiname:
-# robot -> Berechnung fÃ¼r allgemeinen Roboter
-# tree -> Berechnung fÃ¼r eine beliebige Baumstruktur (ohne Schleifen)
-# floatb -> floating base wird durch base twist (Geschwindigkeit der Basis) oder vollstÃ¤ndige Orientierung (Euler-Winkel) berÃ¼cksichtigt
+# robot -> Berechnung für allgemeinen Roboter
+# tree -> Berechnung für eine beliebige Baumstruktur (ohne Schleifen)
+# floatb -> floating base wird durch base twist (Geschwindigkeit der Basis) oder vollständige Orientierung (Euler-Winkel) berücksichtigt
 # rotmat -> Kinematik wird mit Rotationsmatrizen berechnet
 # dynamics -> Berechnung der Dynamik
 # worldframe -> Berechnung basierend auf Energien aus Welt-KS (KS W)
@@ -19,15 +19,15 @@
 # [KhalilDombre2002] Modeling, Identification and Control of Robots
 # [Ortmaier2014] Vorlesungsskript Robotik I
 # Initialization
-interface(warnlevel=0): # UnterdrÃ¼cke die folgende Warnung.
-restart: # Gibt eine Warnung, wenn Ã¼ber Terminal-Maple mit read gestartet wird.
+interface(warnlevel=0): # Unterdrücke die folgende Warnung.
+restart: # Gibt eine Warnung, wenn über Terminal-Maple mit read gestartet wird.
 interface(warnlevel=3):
 with(LinearAlgebra):
 with(ArrayTools):
 with(codegen):
 with(CodeGeneration):
 with(StringTools):
-# Einstellungen fÃ¼r Code-Export: Optimierungsgrad (2=hÃ¶chster) und Aktivierung jedes Terms.
+# Einstellungen für Code-Export: Optimierungsgrad (2=höchster) und Aktivierung jedes Terms.
 codegen_act := true:
 codegen_debug := false:
 codegen_opt := 2:
@@ -54,33 +54,37 @@ read "../transformation/proc_trafo_mdh":
 read "../robot_codegen_definitions/robot_env":
 read sprintf("../codeexport/%s/tmp/tree_floatb_definitions", robot_name):
 read sprintf("../codeexport/%s/tmp/kinematic_constraints_maple_inert.m", robot_name):  
-kin_constraints_exist := kin_constraints_exist: # nur zum AbschÃ¤tzen der KomplexitÃ¤t
+kin_constraints_exist := kin_constraints_exist: # nur zum Abschätzen der Komplexität
 ;
-# Einstellungen fÃ¼r Term-Vereinfachungen: 0=keine, 1=Massenmatrix, 2=Coriolis-Matrix, 3=Massenmatrix-Zeitableitung, Coriolis-Vektor, Invers-Dynamik
-# Motivation: Massenmatrix ist Voraussetzung fÃ¼r andere symbolische Berechnungen (lohnt sich damit mehr)
-# Coriolis-Matrix lÃ¤sst sich besser vereinfachen, da viele EintrÃ¤ge getrennt voneinander betrachtet werden.
+# Einstellungen für Term-Vereinfachungen: 0=keine, 1=Massenmatrix, 2=Coriolis-Matrix, 3=Massenmatrix-Zeitableitung, Coriolis-Vektor, Invers-Dynamik
+# Motivation: Massenmatrix ist Voraussetzung für andere symbolische Berechnungen (lohnt sich damit mehr)
+# Coriolis-Matrix lässt sich besser vereinfachen, da viele Einträge getrennt voneinander betrachtet werden.
 # Coriolis-Vektor bzw. Invers-Dynamik am kompliziertesten.
 if not assigned(simplify_options) or simplify_options(9)=-1 then # Standard-Einstellungen:
   if not kin_constraints_exist then # normale serielle Ketten und Baumstrukturen
-    use_simplify := 0: # StandardmÃ¤ÃŸig aus
+    use_simplify := 0: # Standardmäßig aus
   else # mit kinematischen Zwangsbedingungen
-    # pauschale Annahme fÃ¼r kinematische Zwangsbedingungen.
+    # pauschale Annahme für kinematische Zwangsbedingungen.
     use_simplify := 1: # nur Massenmatrix
   end if:
 else # Benutzer-Einstellungen:
- use_simplify := simplify_options(9): # neunter Eintrag ist fÃ¼r Dynamik
+ use_simplify := simplify_options(9): # neunter Eintrag ist für Dynamik
 end if:
 
-# Kennung des Parametersatzes, fÃ¼r den die Dynamikfunktionen erstellt werden sollen. Muss im Repo und in der mpl-Datei auf 1 gelassen werden, da die folgende Zeile mit einem Skript verarbeitet wird.
+# Kennung des Parametersatzes, für den die Dynamikfunktionen erstellt werden sollen. Muss im Repo und in der mpl-Datei auf 1 gelassen werden, da die folgende Zeile mit einem Skript verarbeitet wird.
 codegen_dynpar := 1:
 # Ergebnisse des Lagrange-Formalismus laden
 read sprintf("../codeexport/%s/tmp/floatb_%s_lagrange_dUdq_s_par%d_maple.m", robot_name, base_method_name, codegen_dynpar):
-dUdq_s := dUdq_s:
 read sprintf("../codeexport/%s/tmp/floatb_%s_lagrange_dTdq_s_par%d_maple.m", robot_name, base_method_name, codegen_dynpar):
-dTdq_s := dTdq_s:
 read sprintf("../codeexport/%s/tmp/floatb_%s_lagrange_dTdqDdt_s_par%d_maple.m", robot_name, base_method_name, codegen_dynpar):
+if not assigned(dUdq_s) or not assigned(dTdq_s) or not assigned(dTdqDdt_s) then
+  printf("Fehler beim Laden eines Lagrange-Terms. Abbruch.\n"):
+  quit: # Funktioniert in GUI nicht richtig...
+  robot_name := "": # Damit keine weiteren Dateien gespeichert werden.
+end:
+dUdq_s := dUdq_s:
+dTdq_s := dTdq_s:
 dTdqDdt_s := dTdqDdt_s:
-
 DynString := "Term:":
 if codeexport_grav then
   DynString := sprintf("%s g",DynString):
@@ -100,7 +104,7 @@ end if:
 if codeexport_invdyn then
   DynString := sprintf("%s tau",DynString):
 end if:
-printf("%s. Generiere Dynamik (%s) fÃ¼r %s mit Parametersatz %d und %s\n", \
+printf("%s. Generiere Dynamik (%s) für %s mit Parametersatz %d und %s\n", \
   FormatTime("%Y-%m-%d %H:%M:%S"), DynString, robot_name, codegen_dynpar, base_method_name):
 
 # Gravitational Load
@@ -108,9 +112,9 @@ printf("%s. Generiere Dynamik (%s) fÃ¼r %s mit Parametersatz %d und %s\n", \
 taug_s := dUdq_s:
 save taug_s, sprintf("../codeexport/%s/tmp/gravload_par%d_maple.m", robot_name, codegen_dynpar):
 # Matlab Export
-# Belastung der Basis (ist falsch fÃ¼r floatb_twist, da das Moment durch diese Wahl der verallgemeinerten Koordinaten (floatb_twist) nicht berechnet werden kann!)
-# Ist korrekt fÃ¼r floatb_eulxyz.
-# Die Berechnungen werden deshalb nicht fÃ¼r floatb_twist durchgefÃ¼hrt.
+# Belastung der Basis (ist falsch für floatb_twist, da das Moment durch diese Wahl der verallgemeinerten Koordinaten (floatb_twist) nicht berechnet werden kann!)
+# Ist korrekt für floatb_eulxyz.
+# Die Berechnungen werden deshalb nicht für floatb_twist durchgeführt.
 if codegen_act and codeexport_grav and not(base_method_name="twist") then
   MatlabExport(taug_s(1..6), sprintf("../codeexport/%s/tmp/gravload_base_floatb_%s_par%d_matlab.m", robot_name, base_method_name, codegen_dynpar), codegen_opt):
 end if:
@@ -141,7 +145,7 @@ if codeexport_inertia then
   if use_simplify>=1 then
     tmp_t0:=time():
     tmp_l0 := length(MM_s):
-    printf("%s: Beginne Elementweise Vereinfachung Massenmatrix (Param. %d). LÃ¤nge: %d.\n", \
+    printf("%s: Beginne Elementweise Vereinfachung Massenmatrix (Param. %d). Länge: %d.\n", \
       FormatTime("%Y-%m-%d %H:%M:%S"), codegen_dynpar, tmp_l0):
     for i to NQ do 
       for j to NQ do
@@ -151,22 +155,22 @@ if codeexport_inertia then
     	   end if:
         tmp_t1:=time():
         tmp_l1 := length(MM_s[i,j]):
-        printf("%s: Beginne Vereinfachung Massenmatrix (Param. %d; Elem. %d,%d). LÃ¤nge: %d.\n", \
+        printf("%s: Beginne Vereinfachung Massenmatrix (Param. %d; Elem. %d,%d). Länge: %d.\n", \
           FormatTime("%Y-%m-%d %H:%M:%S"), codegen_dynpar, i, j, tmp_l1):
         MM_s[i,j] := simplify2(MM_s[i,j]):
         tmp_t2:=time():
         tmp_l2 := length(MM_s[i,j]):
-        printf("%s: Massenmatrix (Param. %d; Elem. %d,%d) vereinfacht. LÃ¤nge: %d->%d. Rechenzeit %1.1fs.\n", \
+        printf("%s: Massenmatrix (Param. %d; Elem. %d,%d) vereinfacht. Länge: %d->%d. Rechenzeit %1.1fs.\n", \
           FormatTime("%Y-%m-%d %H:%M:%S"), codegen_dynpar, i, j, tmp_l1, tmp_l2, tmp_t2-tmp_t1):
       end do:
     end do:
     tmp_l2 := length(MM_s):
-    printf("%s: Massenmatrix (Param. %d) vereinfacht. LÃ¤nge: %d->%d. Rechenzeit %1.1fs.\n", \
+    printf("%s: Massenmatrix (Param. %d) vereinfacht. Länge: %d->%d. Rechenzeit %1.1fs.\n", \
       FormatTime("%Y-%m-%d %H:%M:%S"), codegen_dynpar, tmp_l0, tmp_l2, tmp_t2-tmp_t0):
   end if:
   save MM_s, sprintf("../codeexport/%s/tmp/inertia_par%d_maple.m", robot_name, codegen_dynpar):
 end if:
-# Matlab Export (nur linke untere Dreiecksmatrix bei vollstÃ¤ndigen Matrizen)
+# Matlab Export (nur linke untere Dreiecksmatrix bei vollständigen Matrizen)
 if codeexport_inertia and not(base_method_name="twist") then
   MM_s_vek := symmat2vec(MM_s):
   filename_tmp := sprintf("../codeexport/%s/tmp/inertia_floatb_%s_par%d_maple_symvec.m", robot_name, base_method_name, codegen_dynpar):
@@ -180,7 +184,7 @@ if codegen_act and codeexport_inertia and not(base_method_name="twist") then
   MatlabExport(MM_s(7..NQ,1..6), sprintf("../codeexport/%s/tmp/inertia_joint_base_floatb_%s_par%d_matlab.m", robot_name, base_method_name, codegen_dynpar), codegen_opt):
 end if:
 # Gelenk-Massenmatrix.
-# Eliminiere die Basis-Orientierung. Hat keinen Einfluss auf die Matrix, wird aber noch Maple teilweise nicht automatisch entfernt, da die AusdrÃ¼cke zu kompliziert zum Optimieren sind.
+# Eliminiere die Basis-Orientierung. Hat keinen Einfluss auf die Matrix, wird aber noch Maple teilweise nicht automatisch entfernt, da die Ausdrücke zu kompliziert zum Optimieren sind.
 MMjj_s := MM_s(7..NQ,7..NQ):
 for i from 1 to NQB do
   MMjj_s := subs({X_base_s[i,1]=0},MMjj_s):
@@ -207,7 +211,7 @@ if codeexport_inertia and not(base_method_name="twist") then
 end if:
 
 # Mass Matrix Time Derivative
-# Konvertiere Massenmatrix in zeitabhÃ¤ngige Variablen, um Zeitableitung zu berechnen
+# Konvertiere Massenmatrix in zeitabhängige Variablen, um Zeitableitung zu berechnen
 
 if codeexport_inertiaD then
   read sprintf("../codeexport/%s/tmp/inertia_par%d_maple.m", robot_name, codegen_dynpar):
@@ -220,7 +224,7 @@ if codeexport_inertiaD then
   if use_simplify>=3 then
     tmp_t0:=time():
     tmp_l0 := length(MMD_s):
-    printf("%s: Beginne Elementweise Vereinfachung Massenmatrix-Zeitableitung (Param. %d). LÃ¤nge: %d.\n", \
+    printf("%s: Beginne Elementweise Vereinfachung Massenmatrix-Zeitableitung (Param. %d). Länge: %d.\n", \
       FormatTime("%Y-%m-%d %H:%M:%S"), codegen_dynpar, tmp_l0):
     for i to NQ do 
       for j to NQ do
@@ -230,17 +234,17 @@ if codeexport_inertiaD then
     	   end if:
         tmp_t1:=time():
         tmp_l1 := length(MMD_s[i,j]):
-        printf("%s: Beginne Vereinfachung Massenmatrix-Zeitableitung (Param. %d; Elem. %d,%d). LÃ¤nge: %d.\n", \
+        printf("%s: Beginne Vereinfachung Massenmatrix-Zeitableitung (Param. %d; Elem. %d,%d). Länge: %d.\n", \
           FormatTime("%Y-%m-%d %H:%M:%S"), codegen_dynpar, i, j, tmp_l1):
         MMD_s[i,j] := simplify2(MMD_s[i,j]):
         tmp_t2:=time():
         tmp_l2 := length(MMD_s[i,j]):
-        printf("%s: Massenmatrix-Zeitableitung (Param. %d; Elem. %d,%d) vereinfacht. LÃ¤nge: %d->%d. Rechenzeit %1.1fs.\n", \
+        printf("%s: Massenmatrix-Zeitableitung (Param. %d; Elem. %d,%d) vereinfacht. Länge: %d->%d. Rechenzeit %1.1fs.\n", \
           FormatTime("%Y-%m-%d %H:%M:%S"), codegen_dynpar, i, j, tmp_l1, tmp_l2, tmp_t2-tmp_t1):
       end do:
     end do:
     tmp_l2 := length(MMD_s):
-    printf("%s: Massenmatrix-Zeitableitung (Param. %d) vereinfacht. LÃ¤nge: %d->%d. Rechenzeit %1.1fs.\n", \
+    printf("%s: Massenmatrix-Zeitableitung (Param. %d) vereinfacht. Länge: %d->%d. Rechenzeit %1.1fs.\n", \
       FormatTime("%Y-%m-%d %H:%M:%S"), codegen_dynpar, tmp_l0, tmp_l2, tmp_t2-tmp_t0):
   end if:
 end if:
@@ -268,7 +272,7 @@ for i from 1 to 6 do
   MMDjj_s := subs({V_base_s[i,1]=0},MMDjj_s):
 end do:
 if codeexport_inertiaD then
-  # Vektor der unteren linken Dreiecksmatrix generieren, speichern und wieder laden. Ohne Neuladen hÃ¤ngt sich maple durch einen Bug auf. TODO: KlÃ¤ren.
+  # Vektor der unteren linken Dreiecksmatrix generieren, speichern und wieder laden. Ohne Neuladen hängt sich maple durch einen Bug auf. TODO: Klären.
   MMDjj_s_vek := symmat2vec(MMDjj_s):
   filename_tmp := sprintf("../codeexport/%s/tmp/inertia_joint_joint_time_derivative_floatb_%s_par%d_maple_symvec.m", robot_name, base_method_name, codegen_dynpar):
   save MMDjj_s_vek, filename_tmp:
@@ -294,12 +298,12 @@ if codeexport_corvec then
     for i to NQ do 
       tmp_t1:=time():
       tmp_l1 := length(tauCC_s[i,1]):
-      printf("%s: Beginne Vereinfachung Coriolis-Vektor (Param. %d; Elem. %d). LÃ¤nge: %d.\n", \
+      printf("%s: Beginne Vereinfachung Coriolis-Vektor (Param. %d; Elem. %d). Länge: %d.\n", \
         FormatTime("%Y-%m-%d %H:%M:%S"), codegen_dynpar, i, tmp_l1):
       tauCC_s[i,1] := simplify2(tauCC_s[i,1]):
       tmp_t2:=time():
       tmp_l2 := length(tauCC_s[i,1]):
-      printf("%s: Coriolis-Vektor (Param %d; Elem. %d) vereinfacht. LÃ¤nge: %d->%d. Rechenzeit %1.1fs.\n", \
+      printf("%s: Coriolis-Vektor (Param %d; Elem. %d) vereinfacht. Länge: %d->%d. Rechenzeit %1.1fs.\n", \
         FormatTime("%Y-%m-%d %H:%M:%S"), codegen_dynpar, i, tmp_l1, tmp_l2, tmp_t2-tmp_t1):
    end do:
   end if:
@@ -360,12 +364,12 @@ if codeexport_cormat then
   if use_simplify>=2 then
     tmp_t1:=time():
     tmp_l1 := length(Cqs):
-    printf("%s: Beginne Vereinfachung Coriols-Matrix (Param. %d). LÃ¤nge: %d.\n", \
+    printf("%s: Beginne Vereinfachung Coriols-Matrix (Param. %d). Länge: %d.\n", \
       FormatTime("%Y-%m-%d %H:%M:%S"), codegen_dynpar, tmp_l1):
     Cqs := simplify2(Cqs):
     tmp_t2:=time():
     tmp_l2 := length(Cqs):
-    printf("%s: Coriolis-Matrix vereinfacht (Param. %d). LÃ¤nge: %d->%d. Rechenzeit %1.1fs.\n", \
+    printf("%s: Coriolis-Matrix vereinfacht (Param. %d). Länge: %d->%d. Rechenzeit %1.1fs.\n", \
       FormatTime("%Y-%m-%d %H:%M:%S"), codegen_dynpar, tmp_l1, tmp_l2, tmp_t2-tmp_t1):
   end if:
 end if:
@@ -400,17 +404,17 @@ if codeexport_invdyn then
   if use_simplify>=3 then
     tmp_t1:=time():
     tmp_l1 := length(tau):
-    printf("%s: Beginne Vereinfachung Invers-Dynamik (Param. %d). LÃ¤nge: %d.\n", \
+    printf("%s: Beginne Vereinfachung Invers-Dynamik (Param. %d). Länge: %d.\n", \
       FormatTime("%Y-%m-%d %H:%M:%S"), codegen_dynpar, tmp_l1):
     tau := simplify2(tau):
     tmp_t2:=time():
     tmp_l2 := length(tau):
-    printf("%s: Invers-Dynamik (Param. %d) vereinfacht. LÃ¤nge: %d->%d. Rechenzeit %1.1fs.\n", \
+    printf("%s: Invers-Dynamik (Param. %d) vereinfacht. Länge: %d->%d. Rechenzeit %1.1fs.\n", \
       FormatTime("%Y-%m-%d %H:%M:%S"), codegen_dynpar, tmp_l1, tmp_l2, tmp_t2-tmp_t1):
   end if:
 end if:
 # Matlab Export: Floating base
-# Berechnung der Basis-Belastung ist fÃ¼r manche Basis-Darstellungen falsch (siehe oben unter Gravitationslast).
+# Berechnung der Basis-Belastung ist für manche Basis-Darstellungen falsch (siehe oben unter Gravitationslast).
 if codegen_act and codeexport_invdyn and not(base_method_name="twist") then
   MatlabExport(tau, sprintf("../codeexport/%s/tmp/invdyn_floatb_%s_par%d_matlab.m", robot_name, base_method_name, codegen_dynpar), codegen_opt):
 end if:
