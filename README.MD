@@ -1,4 +1,4 @@
-# Maple toolbox: dynamics for serial and hybrid robots
+# Maple toolbox for dynamics of robots
 
 This toolbox contains Maple worksheets for generating dynamics functions for robots.
 Starting from a kinematic description, dynamics functions for Matlab/Simulink are generated largely automatically.
@@ -11,7 +11,7 @@ The supported types of systems are:
 
 This manual gives an overview of how the toolbox is used and how it works. Detailed information should always be taken from the implementation.
 
-The theoretical background of the individual steps can be found in the [given literature](#quellen) and in particular in the comments in the Maple worksheets and the Matlab test scripts. A summary is given in the contribution to the Maple Conference 2020 [SchapplerJobOrt2021].
+The theoretical background of the individual steps can be found in the [given literature](#quellen) and in particular in the comments in the Maple worksheets and the Matlab test scripts. A summary is given in the contribution to the Maple Conference 2020 [SchapplerJobOrt2021](#SchapplerJobOrt2021).
 
 Moritz Schappler, schappler@irt.uni-hannover.de, 2016-03  
 (C) Institute of Automatic Control, University of Hannover  
@@ -175,7 +175,7 @@ The base orientation is described with Euler angles in the XYZ convention (succe
 ```
 To create expressions for the dynamics in explicit form (not: regressor form), the Maple worksheets have to be started in the following order:
 ```
-/robot_codegen_definitionsrobot_tree_kinematic_parameter_list.mw
+/robot_codegen_definitions/robot_tree_kinematic_parameter_list.mw
 
 (/robot_codegen_constraints/%RN%_kinematic_constraints.mw)
 
@@ -227,6 +227,8 @@ robot_codegen_testfunctions/robot_compile_test.m
 robot_codegen_testfunctions/robot_test_everything.m
 ```
 No errors should occur when running the tests.
+
+The script `run_examples.sh` generates and tests the code of all examples in `robot_codegen_definitions/examples` that it lists. It is suitable for checking the toolbox after changes.
 
 ### Systems with kinematic constraints (explicit representation) <a name="start_zwangsbed_expl"></a> 
 
@@ -319,7 +321,7 @@ For the computation, the definition files computed above have to exist. The use 
 If the dynamics of the serial chains has already been computed, this step can be skipped with --not_gen_serial.
 The files of the dynamics computed earlier (save files from Maple and .sh definition files from the Bash) are then used.
 
-The computation is based on * [AbdellatifHei2009](#quellen), [Job2018_S759](#quellen).
+The computation is based on [AbdellatifHei2009](#quellen), [Job2018_S759](#quellen).
 
 ### Further work
 
@@ -855,22 +857,24 @@ Creating symbolic links manually is not necessary.
 
 # References <a name="quellen"></a> 
 
-* [KhalilKle1986] Khalil, W. and Kleinfinger, J.-F.: "A new geometric notation for open and closed-loop robots" (1986) <a name="KhalilKle1986"></a> 
-* [Featherstone2008] Featherstone, R.: "Rigid Body Dynamics Algorithms" (2008) <a name="Featherstone2008"></a> 
+* [KhalilKle1986] Khalil, W. and Kleinfinger, J.-F.: "A new geometric notation for open and closed-loop robots" (1986), [doi:10.1109/robot.1986.1087552](https://doi.org/10.1109/robot.1986.1087552) <a name="KhalilKle1986"></a> 
+* [Featherstone2008] Featherstone, R.: "Rigid Body Dynamics Algorithms" (2008), [doi:10.1007/978-1-4899-7560-7](https://doi.org/10.1007/978-1-4899-7560-7) <a name="Featherstone2008"></a> 
 * [GautierKhalil1988] "A Direct Determination of Minimum Inertial Parameters of Robots" (1988) <a name="GautierKhalil1988"></a> 
-* [GautierKhalil1990] "Direct Calculation of Minimum Set of Inertial Parameters of Serial Robots" (1990) <a name="GautierKhalil1990"></a> 
-* [NakamuraGho1989] Nakamura, Yoshihiko and Ghodoussi, Modjtaba: "Dynamics computation of closed-link robot mechanisms with nonredundant and redundant actuators" (1989) <a name="NakamuraGho1989"></a> 
-* [ParkChoPlo1999] Park, FC and Choi, Jihyeon and Ploen, SR: "Symbolic formulation of closed chain dynamics in independent coordinates" <a name="ParkChoPlo1999"></a> 
-* [UdwadiaKal1992] Udwadia, Firdaus E and Kalaba, Robert E: "A new perspective on constrained motion" (1992)  <a name="UdwadiaKal1992"></a> 
-* [Docquier2013] Docquier, Nicolas and Poncelet, Antoine and Fisette, Paul: "ROBOTRAN: a powerful symbolic gnerator of multibody models" (2013) <a name="Docquier2013"></a> 
-* [DoThanhKotHeiOrt2009b] Do Thanh, Trung and Kotlarski, Jens and Heimann, Bodo and Ortmaier, Tobias: "On the inverse dynamics problem of general parallel robots" (2009)
+* [GautierKhalil1990] "Direct Calculation of Minimum Set of Inertial Parameters of Serial Robots" (1990), [doi:10.1109/70.56655](https://doi.org/10.1109/70.56655) <a name="GautierKhalil1990"></a> 
+* [NakamuraGho1989] Nakamura, Yoshihiko and Ghodoussi, Modjtaba: "Dynamics computation of closed-link robot mechanisms with nonredundant and redundant actuators" (1989), [doi:10.1109/70.34765](https://doi.org/10.1109/70.34765) <a name="NakamuraGho1989"></a> 
+* [ParkChoPlo1999] Park, FC and Choi, Jihyeon and Ploen, SR: "Symbolic formulation of closed chain dynamics in independent coordinates", [doi:10.1016/S0094-114X(98)00052-4](https://doi.org/10.1016/S0094-114X%2898%2900052-4) <a name="ParkChoPlo1999"></a> 
+* [UdwadiaKal1992] Udwadia, Firdaus E and Kalaba, Robert E: "A new perspective on constrained motion" (1992), [doi:10.1098/rspa.1992.0158](https://doi.org/10.1098/rspa.1992.0158) <a name="UdwadiaKal1992"></a> 
+* [Docquier2013] Docquier, Nicolas and Poncelet, Antoine and Fisette, Paul: "ROBOTRAN: a powerful symbolic generator of multibody models" (2013), [doi:10.5194/ms-4-199-2013](https://doi.org/10.5194/ms-4-199-2013) <a name="Docquier2013"></a> 
+* [DoThanhKotHeiOrt2009b] Do Thanh, Trung and Kotlarski, Jens and Heimann, Bodo and Ortmaier, Tobias: "On the inverse dynamics problem of general parallel robots" (2009), [doi:10.1109/ICMECH.2009.4957202](https://doi.org/10.1109/ICMECH.2009.4957202)
 * [OrtmaierRobI] Ortmaier, Tobias: "Skript zur Vorlesung Robotik I" (lecture notes)
-* [KhalilBen1995] Khalil and Bennis: "Symbolic calculation of the base inertial parameters of closed-loop robots" (1995)
-* [BriotKha2015] Briot, Sébastien and Khalil, Wisama: "Dynamics of Parallel Robots" (2015)
-* [KhalilDom2002] W. Khalil and E. Dombre: "Modeling, Identification and Control of Robots" (2002)
-* [KhalilCre1997] Khalil, Wisama and Creusot, Denis: "SYMORO : A system for the symbolic modelling of robots" (1997)
-* [KhalilVijKhoMuk2014] Khalil, W. and Vijayalingam, A. and Khomutenko, B. and Mukhanov, I. and Lemoine, P. and Ecorchard, G.: "OpenSYMORO: An open-source software package for Symbolic Modelling of Robots" (2014)
-* [AbdellatifHei2009] Abdellatif, H. and Heimann, B.: Computational efficient inverse dynamics of 6-DOF fully parallel manipulators by using the Lagrangian formalism (2009)
+* [KhalilBen1995] Khalil and Bennis: "Symbolic calculation of the base inertial parameters of closed-loop robots" (1995), [doi:10.1177/027836499501400202](https://doi.org/10.1177/027836499501400202)
+* [BriotKha2015] Briot, Sébastien and Khalil, Wisama: "Dynamics of Parallel Robots" (2015), [doi:10.1007/978-3-319-19788-3](https://doi.org/10.1007/978-3-319-19788-3)
+* [KhalilDom2002] W. Khalil and E. Dombre: "Modeling, Identification and Control of Robots" (2002), [doi:10.1016/B978-1-903996-66-9.X5000-3](https://doi.org/10.1016/B978-1-903996-66-9.X5000-3)
+* [KhalilCre1997] Khalil, Wisama and Creusot, Denis: "SYMORO : A system for the symbolic modelling of robots" (1997), [doi:10.1017/S0263574797000180](https://doi.org/10.1017/S0263574797000180)
+* [KhalilVijKhoMuk2014] Khalil, W. and Vijayalingam, A. and Khomutenko, B. and Mukhanov, I. and Lemoine, P. and Ecorchard, G.: "OpenSYMORO: An open-source software package for Symbolic Modelling of Robots" (2014), [doi:10.1109/AIM.2014.6878246](https://doi.org/10.1109/AIM.2014.6878246)
+* [AbdellatifHei2009] Abdellatif, H. and Heimann, B.: Computational efficient inverse dynamics of 6-DOF fully parallel manipulators by using the Lagrangian formalism (2009), [doi:10.1016/j.mechmachtheory.2008.02.003](https://doi.org/10.1016/j.mechmachtheory.2008.02.003)
 * [Job2018_S759] Job, T.D. (student thesis; supervisor Moritz Schappler): Implementierung einer strukturunabhängigen Dynamikmodellierung für parallelkinematische Maschinen (2018)
-* [SchapplerLilHad2019] Schappler, M. and Lilge, T. and Haddadin, S.: Kinematics and Dynamics Model via Explicit Trigonometric Elimination of Kinematic Constraints (2019)
-* [SchapplerJobOrt2021] Schappler, M. and Job, T.D. and Ortmaier, T.: A Maple Toolchain for Rigid Body Dynamics of Serial, Hybrid and Parallel Robots (2021) <a name="SchapplerJobOrt2021"></a> 
+* [SchapplerLilHad2019] Schappler, M., Lilge, T., Haddadin, S.: Kinematics and Dynamics Model via Explicit Direct and Trigonometric Elimination of Kinematic Constraints, Proc. of the 15th IFToMM World Congress (2019), [doi:10.1007/978-3-030-20131-9_311](https://doi.org/10.1007/978-3-030-20131-9_311)
+  * Code: [robsynth-paper_iftommwc2019_dynamics_hybridrobots](https://github.com/SchapplM/robsynth-paper_iftommwc2019_dynamics_hybridrobots)
+* [SchapplerJobOrt2021] Schappler, M., Job, T.-D., Ortmaier, T.: A Maple Toolchain for Rigid Body Dynamics of Serial, Hybrid and Parallel Robots, Maple in Mathematics Education and Research (2021), [doi:10.1007/978-3-030-81698-8_23](https://doi.org/10.1007/978-3-030-81698-8_23) <a name="SchapplerJobOrt2021"></a> 
+  * Code: [robsynth-paper_maple2020](https://github.com/SchapplM/robsynth-paper_maple2020)
