@@ -1,175 +1,179 @@
-# Maple-Toolbox: Dynamik für serielle und hybride Roboter
+# Maple toolbox: dynamics for serial and hybrid robots
 
-Diese Toolbox enthält Maple-Arbeitsblätter zur Generierung von Dynamikfunktionen für Roboter.
-Ausgehend von einer kinematischen Beschreibung werden Dynamikfunktionen für Matlab/Simulink weitestgehend automatisch generiert.
+This toolbox contains Maple worksheets for generating dynamics functions for robots.
+Starting from a kinematic description, dynamics functions for Matlab/Simulink are generated largely automatically.
 
-Unterstützte Systemtypen sind:
-* Serielle Roboter
-* Hybride Roboter (seriell mit paralleler Teilstruktur)
-* Roboter mit bewegter Basis
-* Parallele Roboter (symmetrisch, mit fester Basis)
+The supported types of systems are:
+* Serial robots
+* Hybrid robots (serial with parallel substructure)
+* Robots with moving base
+* Parallel robots (symmetric, with fixed base)
 
-Diese Anleitung enthält eine Übersicht über die Bedienung und die Funktionsweise der Toolbox. Detailierte Informationen sollten immer der Implementierung entnommen werden.
+This manual gives an overview of how the toolbox is used and how it works. Detailed information should always be taken from the implementation.
 
-Die theoretischen Hintergründe der einzelnen Schritte können der [angegebenen Literatur](#quellen) und insbesondere den Kommentaren in den Maple-Arbeitsblättern und den Matlab-Testskripten entnommen werden. Eine Zusammenfassung liegt in dem Beitrag der Maple Conference 2020 [SchapplerJobOrt2021].
+The theoretical background of the individual steps can be found in the [given literature](#quellen) and in particular in the comments in the Maple worksheets and the Matlab test scripts. A summary is given in the contribution to the Maple Conference 2020 [SchapplerJobOrt2021].
 
 Moritz Schappler, schappler@irt.uni-hannover.de, 2016-03  
-(C) Institut für Regelungstechnik, Universität Hannover  
+(C) Institute of Automatic Control, University of Hannover  
 Moritz Schappler, moritz.schappler@imes.uni-hannover.de, 2018-03  
-(C) Institut für mechatronische Systeme, Universität Hannover
+(C) Institute of Mechatronic Systems, University of Hannover
 
-## Inhalt
+## Contents
 
-* [Codeerstellung starten](#codeerstellung)
-  * [Vorbereitung](#start_vorbereitung)
+* [Starting the code generation](#codeerstellung)
+  * [Preparation](#start_vorbereitung)
   * [Alternative 1](#start_alt1)
   * [Alternative 2](#start_alt2)
-  * [Kinematische Zwangsbedingungen](#start_zwangsbed_expl)
-  * [Einbinden Zusätzlicher Dateien](#start_zusatzdateien)
-* [Benennungsschema der Dateien](#benennung)
-* [Ordnerstruktur](#ordnerstruktur)
+  * [Kinematic constraints](#start_zwangsbed_expl)
+  * [Including additional files](#start_zusatzdateien)
+* [Naming scheme of the files](#benennung)
+* [Folder structure](#ordnerstruktur)
 
 
-## Kurzversion dieser Anleitung
+## Short version of this manual
 
-Folgende Schritte müssen durchgeführt werden:
+The following steps have to be performed:
 
-* [Installation und Einrichtung der Abhängigkeiten](#voraussetzungen)
-* [Eingabe der Roboterkinematik in Form der MDH-Parameter](#start_vorbereitung)
-* [Starten der Code-Erstellung](#start_alt1)
-* [Kopieren der generierten Dateien in eine eigene Ordnerstruktur](#ergebnisordner)
+* [Installation and setup of the dependencies](#voraussetzungen)
+* [Input of the robot kinematics in the form of the MDH parameters](#start_vorbereitung)
+* [Starting the code generation](#start_alt1)
+* [Copying the generated files to an own folder structure](#ergebnisordner)
 
-## Voraussetzungen <a name="voraussetzungen"></a> 
+## Prerequisites <a name="voraussetzungen"></a> 
 
-* Betriebssystem: Linux oder Windows mit [Windows-Linux-Subsystem](https://docs.microsoft.com/en-us/windows/wsl/install-win10) (für .sh-Skripte in [Alternative 1](#start_alt1)). Die Ausführung der Maple-Arbeitsblätter in [Alternative 2](#start_alt2) ist aber auch unter Windows ohne Linux-Subsystem möglich.
-* Maple muss installiert sein
-* Die allgemeine Matlab-Toolbox (Repo `imes-matlab`), die Sammlung externer Matlab-Funktionen (Repo `matlab-ext`) und die Matlab-Robotik-Toolbox (Repo `imes-robotics-matlab`) müssen im Matlab-Pfad initialisiert sein (Aufruf der entsprechenden `..._path_init.m` in den jeweiligen Repos). Damit die Pfadinitialisierung auch im Matlab-Terminalaufruf funktioniert, sollte die startup.m richtig gesetzt sein.
-* Die Matlab-Einstellung "Initial Working folder" muss auf den Pfad gesetzt sein, in dem die startup.m zur Initialisierung der Abhängigkeiten liegt (Matlab -> Home -> Preferences -> Matlab -> General). Ansonsten starten die Testskripte nicht bei der Code-Generierung.
-* Der Pfad des Robotik-Repos muss für Maple mit der Datei robotics_repo_path gesetzt werden (analog zur Vorlage robotics_repo_path.template). Falls unter Windows mit dem Linux-Subsystem gearbeitet wird, muss zusätzlich die Datei robotics_repo_path_linux erstellt werden (siehe template-Datei)
+* Operating system: Linux or Windows with the [Windows Subsystem for Linux](https://docs.microsoft.com/en-us/windows/wsl/install-win10) (for the .sh scripts in [Alternative 1](#start_alt1)). Running the Maple worksheets in [Alternative 2](#start_alt2) is also possible on Windows without the Linux subsystem.
+* Maple has to be installed
+* The following toolboxes have to be downloaded and initialized in the Matlab path in this order (by calling the corresponding `..._path_init.m` in the respective repositories):
+  * matlab_toolbox: [GitHub](https://github.com/SchapplM/matlab_toolbox), [LUH internal](https://gitlab.projekt.uni-hannover.de/imes-material/matlab-toolbox), general Matlab functions
+  * robotics-dep-ext: [GitHub](https://github.com/SchapplM/robotics-dep-ext), [LUH internal](https://gitlab.projekt.uni-hannover.de/imes-material/matlab-ext), collection of external Matlab functions
+  * robotics-toolbox: [GitHub](https://github.com/SchapplM/robotics-toolbox), [LUH internal](https://gitlab.projekt.uni-hannover.de/imes-gruppe-robotik/matlab-robotik-toolbox), robotics toolbox for Matlab
+* For the path initialization to work also when Matlab is called from the terminal, the startup.m should be set correctly.
+* The Matlab setting "Initial working folder" has to be set to the path of the startup.m that initializes the dependencies (Matlab -> Home -> Preferences -> Matlab -> General). Otherwise, the test scripts do not start during the code generation.
+* The path of the robotics repository has to be set for Maple with the file robotics_repo_path (analogous to the template robotics_repo_path.template). If the Linux subsystem is used on Windows, the file robotics_repo_path_linux has to be created as well (see template file)
 
-## Starten der Codeerstellung <a name="codeerstellung"></a> 
+## Starting the code generation <a name="codeerstellung"></a> 
 
-Der vollständige Ablauf zur Generierung von Matlab-Dynamikfunktionen wird in diesem Teilkapitel beschrieben.
+This section describes the complete procedure for generating Matlab dynamics functions.
 
-### Vorbereitung <a name="start_vorbereitung"></a> 
+### Preparation <a name="start_vorbereitung"></a> 
 
-Die MDH-Parameter des Roboters (modifizierte Denavit-Hartenberg Parameter nach [KhalilKle1986](#quellen)) müssen in die Umgebungsvariablendatei robot_env im Verzeichnis robot_codegen_definitions eingetragen werden.
+The MDH parameters of the robot (modified Denavit-Hartenberg parameters according to [KhalilKle1986](#quellen)) have to be entered in the environment variable file robot_env in the directory robot_codegen_definitions.
 ```
 robot_codegen_definitions/robot_env
 ```
-Diese ist eine Maple-Eingabedatei und definiert Maple-Variablen, die in allen Maple-Arbeitsblättern verwendet werden. Als Vorlage können die Dateien im Verzeichnis robot_codegen_definitions/examples dienen.
+This is a Maple input file and defines Maple variables that are used in all Maple worksheets. The files in the directory robot_codegen_definitions/examples can serve as templates.
 
-Die Variablen "robot_name" (Präfix für alle Dateien und Funktionsnamen) und "NJ" (Anzahl der Gelenke) müssen an den Roboter angepasst werden.
+The variables "robot_name" (prefix of all file and function names) and "NJ" (number of joints) have to be adapted to the robot.
 
-Für die Variablennamen in robot_env und in [KhalilKle1986](#quellen)/[BriotKha2015](#quellen) gilt folgender Zusammenhang. Die Reihenfolge der Transformationen entspricht der Reihenfolge der Tabellenzeilen.
+The variable names in robot_env and in [KhalilKle1986](#quellen)/[BriotKha2015](#quellen) are related as follows. The order of the transformations corresponds to the order of the table rows.
 
-| [KhalilKle1986](#quellen) | Vorkommnis | robot_env | Beschreibung  | Anmerkung |
+| [KhalilKle1986](#quellen) | Occurrence | robot_env | Description  | Remark |
 |---|---|---|---|---|
-| a | 3. Spiegelstrich unter Fig. 6 | v | Vorgänger-Index | Trivial bei seriellen Strukturen (Zahlen von 0 bis NJ-1) |
-| gamma | (9) | beta | 1. Rotation um z | Wird nur bei Baumstrukturen benötigt. Bei seriellen Strukturen Null setzen. |
-| epsilon | (9) | b | 2. Translation in z-Richtung | Wird nur bei Baumstrukturen benötigt. Bei seriellen Strukturen Null setzen. |
-| alpha | (7)  | alpha | 3. Rotation um x |   |
-| d | (7) | a | 4. Translation in x-Richtung |   |
-| theta | (7) | theta | 5. Rotation um z | Der konstante Offset auf den bei Drehgelenken zeitabhängigen Gelenkwinkel wird so gewählt, dass die Gesamttransformation passt |
-| r | (7) | d | 6. Translation in z-Richtung |   |
-| sigma | Text unter Fig. 5 | sigma | Art des Gelenks: 0=rotatorisch (revolute, 1dof), 1=translatorisch (prismatic, 1dof), 2=konstante Transformation | Für Gelenke mit sigma=1 muss qJ_t in den Parameter d (Verschiebung in z-Richtung) eingetragen werden, für sigma=0 muss qJ_t in theta stehen (Drehung um die z-Achse) |
-| mu | in [BriotKha2015](#quellen) | mu | Aktuierung (0=passiv,1=aktiv) | Ist nur für implizite Zwangsbed. wichtig |
+| a | 3rd bullet below Fig. 6 | v | Predecessor index | Trivial for serial structures (numbers from 0 to NJ-1) |
+| gamma | (9) | beta | 1st rotation about z | Only needed for tree structures. Set to zero for serial structures. |
+| epsilon | (9) | b | 2nd translation along z | Only needed for tree structures. Set to zero for serial structures. |
+| alpha | (7)  | alpha | 3rd rotation about x |   |
+| d | (7) | a | 4th translation along x |   |
+| theta | (7) | theta | 5th rotation about z | The constant offset to the joint angle, which is time-dependent for revolute joints, is chosen such that the overall transformation fits |
+| r | (7) | d | 6th translation along z |   |
+| sigma | Text below Fig. 5 | sigma | Type of joint: 0=revolute (1 DoF), 1=prismatic (1 DoF), 2=constant transformation | For joints with sigma=1, qJ_t has to be entered in the parameter d (displacement along z); for sigma=0, qJ_t has to be in theta (rotation about the z-axis) |
+| mu | in [BriotKha2015](#quellen) | mu | Actuation (0=passive,1=active) | Only important for implicit constraints |
 
-Eine Auflistung aller Variablen ist im Abschnitt [Definitionen](#ordner_definitionen) gegeben
+A list of all variables is given in the section [Definitions](#ordner_definitionen)
 
-Nach dem Erstellen dieser Datei werden die Dynamikfunktionen mit Maple generiert, wie im Folgenden beschrieben wird.
+After this file has been created, the dynamics functions are generated with Maple as described in the following.
 
-### Alternative 1: Automatisches Generieren aller Dateien (Empfohlen) <a name="start_alt1"></a> 
+### Alternative 1: Automatic generation of all files (recommended) <a name="start_alt1"></a> 
 
-#### Unter Linux (z.B. Ubuntu)
+#### On Linux (e.g. Ubuntu)
 
-Der Aufruf des Start-Skriptes erfolgt in der Konsole.
-Die Pfadangabe zur Maple-Programmdatei erfolgt über zwei Varianten:
-* die Datei `MAPLE_BIN.env` Hauptordner dieses Repos (enthält nur den Dateipfad)
-* die Umgebungsvariable `MAPLE_BIN` über `export MAPLE_BIN=/opt/maple2024/bin/maple`.
+The start script is called in the console.
+The path to the Maple program file is given in one of two ways:
+* the file `MAPLE_BIN.env` in the root folder of this repository (only contains the file path)
+* the environment variable `MAPLE_BIN` via `export MAPLE_BIN=/opt/maple2024/bin/maple`.
 
-#### Unter Windows (Windows-Linux-Subsystem)
+#### On Windows (Windows Subsystem for Linux)
 
-Der Start erfolgt mit der Linux-Konsole des "Windows Linux Subsystem" (WSL). Es wird der Pfad zur Windows-Installation von Maple angegeben, aber in der Pfad-Syntax des WSL. Maple muss nicht im Linux-Subsystem installiert werden.
+The start is done with the Linux console of the "Windows Subsystem for Linux" (WSL). The path to the Windows installation of Maple is given, but in the path syntax of the WSL. Maple does not have to be installed in the Linux subsystem.
 
 ```bash
 export MAPLE_BIN="/mnt/c/Program Files/Maple 2024/bin.X86_64_WINDOWS/cmaple.exe"
 ```
 
-Zusätzlich sollte die Datei `MAPLE_BIN.env` erstellt werden, die nur diesen Pfad enthält.  
-Damit die automatischen Tests auch im WSL gestartet werden können, muss die Datei `MATLAB_BIN.env` im Repo-Hauptverzeichnis angelegt werden. Inhalt ist der Dateipfad zur Matlab-Programmdatei in WSL-Syntax, also bspw. `/mnt/c/Program Files/MATLAB/R2023b/bin/matlab.exe`.
+In addition, the file `MAPLE_BIN.env` should be created, which only contains this path.  
+So that the automatic tests can also be started in the WSL, the file `MATLAB_BIN.env` has to be created in the root directory of the repository. It contains the file path to the Matlab program file in WSL syntax, e.g. `/mnt/c/Program Files/MATLAB/R2023b/bin/matlab.exe`.
 
-Alternativ kann auch die "Git Bash" verwendet werden, die automatisch mit installiert wird, wenn man Git unter Windows installiert. Die Pfade unterscheiden sich dann leicht (`/c/...` statt `/mnt/c/...`). Dies wird Stand 2024 aber aufgrund schlechterer Integration in Matlab nicht mehr empfohlen.
+Alternatively, the "Git Bash" can be used, which is installed automatically when Git is installed on Windows. The paths are then slightly different (`/c/...` instead of `/mnt/c/...`). As of 2024, this is no longer recommended due to poorer integration in Matlab.
 
-#### Vorgehensweise
+#### Procedure
 
-Mit folgendem Aufruf werden alle Maple-Ausdrücke erzeugt und Matlab-Funktionen exportiert (wie unter Alternative 2 beschrieben).
+The following call generates all Maple expressions and exports Matlab functions (as described under Alternative 2).
 ```bash
 ./robot_codegen_start.sh
 ```
-Folgende Argumente sind möglich:
+The following arguments are possible:
 
-* Parallele Berechnung der Maple-Arbeitsblätter (schnellere Berechnung):
+* Parallel computation of the Maple worksheets (faster):
   ```
   -p, --parallel
   ```
-* Minimale Anzahl der generierten Matlabfunktionen (nur g(q), c(q,qD), M(q)):
+* Minimal number of generated Matlab functions (only g(q), c(q,qD), M(q)):
   ```
   --minimal
   ```
-* Keine Ausführung der Matlab-Testskripte. Nützlich, wenn die Code-Generierung aus einem anderen Skript heraus (evtl über viele Roboterstrukturen) ausgeführt wird:
+* Do not run the Matlab test scripts. Useful if the code generation is run from another script (possibly over many robot structures):
   ```
   --notest
   ```
-* Nur Berechnung der Fixed-Base Funktionen (kürzere Berechnung, sinnvoll wenn Floating-Base-Modell nicht relevant ist)
+* Only compute the fixed-base functions (shorter computation, useful if the floating-base model is not relevant)
   ```
   --fixb_only
   ```
-* Nur Berechnung der Floating-Base Funktionen (sinnvoll, falls fixed-Base Modell schon vorhanden ist)
+* Only compute the floating-base functions (useful if the fixed-base model already exists)
   ```
   --floatb_only
   ```
-* Berechnungen für parallelen Roboter durchführen (berechnet auch die Dynamik für den dazugehörigen seriellen Roboter)
+* Perform the computations for a parallel robot (also computes the dynamics of the corresponding serial robot)
   ```
   --parrob
   ```
-* Berechnungen für seriell-hybride Roboter durchführen, bei denen die kinematischen Zwangsbedingungen in impliziter Form gegeben sind (berechnet auch die Dynamik für den dazugehörigen seriellen Roboter)
+* Perform the computations for serial-hybrid robots whose kinematic constraints are given in implicit form (also computes the dynamics of the corresponding serial robot)
   ```
   --ic
   ```
-* Die Berechnungen für die serielle Beinkette des parallelen Roboters oder der offenen Beinkette des Roboters mit geschlossenen kinematischen Ketten nicht durchführen.
+* Do not perform the computations for the serial leg chain of the parallel robot or for the open chain of the robot with closed kinematic loops.
   ```
   --not_gen_serial
   ```
-* Reine Berechnung der Kinematik-Funktionen
+* Only compute the kinematics functions
   ```
   --kinematics_only
   ```
 
-Zum Speicherort der Ergebnisse siehe [Ergebnisordner](#ergebnisordner).
+For the location of the results see [results folder](#ergebnisordner).
 
-### Alternative 2: Händisches Generieren aller Dateien <a name="start_alt2"></a> 
+### Alternative 2: Manual generation of all files <a name="start_alt2"></a> 
 
-Im Folgenden werden die Einzelbefehle gezeigt, die im Gesamt-Skript aus Alternative 1 ausgeführt werden.
+The following shows the individual commands that are run in the overall script of Alternative 1.
 
-#### Erstellung von Symbolischen Ausdrücken
+#### Creating symbolic expressions
 
-Für die Initialisierung der Variablendefinitionen müssen je nach Berechnung der Basiskinematik die Definitionen für das Modell "twist" oder das Modell "eulxyz" gestartet werden
+To initialize the variable definitions, the definitions for the model "twist" or the model "eulxyz" have to be started, depending on how the base kinematics is computed
 
 
-Twist: Die Basisgeschwindigkeit wird als Zeitableitung in den verallgemeinerten Koordinaten aufgenommen. Die Orientierung wird nicht berücksichtigt.
-Valide bei Nichtbetrachtung der Rückwirkung der Dynamik auf die Basis.  
-Zulässig: Exoskelette, Prothesen, fest montierte Roboter  
-Nicht zulässig: Humanoide Roboter  
+Twist: the base velocity is included as a time derivative in the generalized coordinates. The orientation is not considered.
+Valid if the reaction of the dynamics on the base is not considered.  
+Permissible: exoskeletons, prostheses, fixed-mounted robots  
+Not permissible: humanoid robots  
 ```
 /robot_codegen_definitions/robot_tree_floatb_twist_definitions.mw
 ```
-Die Basisorientierung wird mit Euler-Winkeln in der XYZ-Konvention beschrieben (aufeinanderfolgende Drehungen um die mitgedrehte x-, y- und z-Achse). Für Systeme mit bewegter Basis sind daher _stattdessen_ folgende Definitionen zu laden:
+The base orientation is described with Euler angles in the XYZ convention (successive rotations about the co-rotated x, y and z axes). For systems with moving base, the following definitions therefore have to be loaded _instead_:
 ```
 /robot_codegen_definitions/robot_tree_floatb_twist_definitions.mw
 /robot_codegen_definitions/robot_tree_floatb_eulxyz_definitions.mw
 ```
-Für die Erstellung von Ausdrücken für die Dynamik in expliziter Form (nicht: Regressorform) müssen die Maple-Arbeitsblätter in folgender Reihenfolge gestartet werden:
+To create expressions for the dynamics in explicit form (not: regressor form), the Maple worksheets have to be started in the following order:
 ```
 /robot_codegen_definitionsrobot_tree_kinematic_parameter_list.mw
 
@@ -187,32 +191,32 @@ Für die Erstellung von Ausdrücken für die Dynamik in expliziter Form (nicht: 
 /robot_codegen_dynamics/robot_tree_floatb_rotmat_lagrange_worldframe_par12.mw
 /robot_codegen_dynamics/robot_tree_floatb_rotmat_dynamics_worldframe_par12.mw
 ```
-Zur Erstellung der Dynamik mit Parametersatz par2 muss die entsprechende Variable im Kopfteil von robot_tree_floatb_rotmat_dynamics_worldframe_par12.mw geändert werden. Ansonsten müssen keine Eingaben vorgenommen werden. 
+To create the dynamics with parameter set par2, the corresponding variable has to be changed in the header of robot_tree_floatb_rotmat_dynamics_worldframe_par12.mw. Otherwise, no input is necessary. 
 
-Falls der Matlab-Export zu lange dauert, kann der Optimierungsgrad des Code-Exports reduziert werden, indem die Variable codegen_opt auf 1 anstatt auf 2 gesetzt wird (sinnvoll ab Gelenkzahl 20).
+If the Matlab export takes too long, the degree of optimization of the code export can be reduced by setting the variable codegen_opt to 1 instead of 2 (useful from 20 joints on).
 
-Für die Dynamik in Regressorform müssen zusätzlich folgende Maple-Arbeitsblätter ausgeführt werden.
-Dies funktioniert momentan nur für serielle Strukturen und feste Basis.
+For the dynamics in regressor form, the following Maple worksheets have to be run in addition.
+This currently only works for serial structures and a fixed base.
 ```
 /robot_codegen_energy/robot_chain_fixb_rotmat_energy_regressor.mw
 /robot_codegen_dynamics/robot_chain_floatb_rotmat_dynamics_regressor.mw
 ```
-#### Generierung von Matlab-Funktionen
+#### Generating Matlab functions
 
-Folgendes Shell-Skript erstellt automatisch alle Funktionen. Vorher müssen die Maple-Arbeitsblätter durchgelaufen sein und der Matlab-Code somit exportiert worden sein.
+The following shell script creates all functions automatically. Before that, the Maple worksheets have to have been run, so that the Matlab code has been exported.
 ```
 robot_codegen_scripts/robot_codegen_matlab_varpar.sh
 ```
 
-#### Generieren der Testfunktionen
+#### Generating the test functions
 
-Testfunktionen werden mit folgendem Skript erstellt (und dabei an den Roboter angepasst):
+Test functions are created with the following script (and adapted to the robot in the process):
 ```
 robot_codegen_scripts/testfunctions_generate.sh
 ```
-### Testen der Matlab-Funktionen
+### Testing the Matlab functions
 
-Die Tests werden durch Ausführen der erstellten Skripte mit Matlab gestartet:
+The tests are started by running the created scripts with Matlab:
 ```
 robot_codegen_testfunctions/robot_varpar_kinematics_test.m
 robot_codegen_testfunctions/robot_varpar_invdyn_test.m
@@ -222,229 +226,229 @@ robot_codegen_testfunctions/robot_varpar_fixbase_paramlin_test.m
 robot_codegen_testfunctions/robot_compile_test.m
 robot_codegen_testfunctions/robot_test_everything.m
 ```
-Beim Durchlaufen der Tests sollten keine Fehler auftreten.
+No errors should occur when running the tests.
 
-### Systeme mit kinematischen Zwangsbedingungen (Explizite Darstellung) <a name="start_zwangsbed_expl"></a> 
+### Systems with kinematic constraints (explicit representation) <a name="start_zwangsbed_expl"></a> 
 
-Neben seriellen und verzweigten kinematischen Strukturen, können auch geschlossene Ketten behandelt werden, wenn die daraus resultierenden kinematischen Zwangsbedingungen vollständig eliminiert werden können. Dies wird z.B. in [SchapplerLilHad2019](#quellen) und [NakamuraGho1989](#quellen) beschrieben. In [UdwadiaKal1992](#quellen), [ParkChoPlo1999](#quellen) und [Docquier2013](#quellen) werden Systeme mit Zwangsbedingungen behandelt, bei der diese nur mit impliziten Gleichungen berücksichtigt werden. Das wird in dieser Toolbox auch unterstützt und im nächsten Teilkapitel beschrieben.
+Besides serial and branched kinematic structures, closed chains can be handled as well if the resulting kinematic constraints can be eliminated completely. This is described, e.g., in [SchapplerLilHad2019](#quellen) and [NakamuraGho1989](#quellen). [UdwadiaKal1992](#quellen), [ParkChoPlo1999](#quellen) and [Docquier2013](#quellen) deal with systems with constraints that are only considered by implicit equations. This is also supported by this toolbox and described in the next subsection.
 
-Die Struktur eines verzweigten Systems wird mit MDH-Parametern in der Datei robot_env eingegeben.
-Einige MDH-Parameter sind nun aber keine verallgemeinerten Koordinaten des Systems mehr, sondern z.B. zeitabhängige Winkel, die von den verallgemeinerten Koordinaten abhängen (beschrieben durch die kinematischen Zwangsbedingungen).
-Folgende Dateien müssen zusätzlich erzeugt werden, damit die Dynamikgleichungen generiert werden können:
+The structure of a branched system is entered with MDH parameters in the file robot_env.
+However, some MDH parameters are now no longer generalized coordinates of the system, but, e.g., time-dependent angles that depend on the generalized coordinates (described by the kinematic constraints).
+The following files have to be created in addition so that the dynamics equations can be generated:
 
-#### Anpassung der Definitionen
+#### Adapting the definitions
 
-Folgende Ausführungen beziehen sich auf die robot_env:
+The following refers to the robot_env:
 
-Maple-Variablen wie __theta__ und __d__ können nun neben den verallgemeinerten Koordinaten __qJ_t__ auch andere zeitabhängige Ausdrücke beinhalten.
-Diese müssen in zwei zusätzlichen Vektoren __kintmp_t__ und __kintmp_s__ aufgelistet werden.
-In __kintmp_t__ stehen zeitabhängige Größen der Ersetzungsvariablen aus __kintmp_s__.
-*kintmp* steht dabei für temporäre Kinematikparameter. Diese Parameter werden im Folgenden substituiert. Konstante Kinematikparameter müssen nicht extra aufgelistet werden.
+Maple variables such as __theta__ and __d__ can now contain other time-dependent expressions besides the generalized coordinates __qJ_t__.
+These have to be listed in two additional vectors __kintmp_t__ and __kintmp_s__.
+__kintmp_t__ contains the time-dependent quantities of the substitution variables from __kintmp_s__.
+Here, *kintmp* stands for temporary kinematics parameters. These parameters are substituted in the following. Constant kinematics parameters do not have to be listed separately.
 
-#### Kinematische Zwangsbedingungen
+#### Kinematic constraints
 
-Ein Maple-Arbeitsblatt mit den kinematischen Zwangsbedingungen in expliziter Form muss erstellt werden:
+A Maple worksheet with the kinematic constraints in explicit form has to be created:
 ```
 robot_codegen_constraints/%RN%_kinematic_constraints.mpl
 robot_codegen_constraints/%RN%_kinematic_constraints.mw
 ```
-In diesem Arbeitsblatt werden die Ausdrücke __kintmp_subsexp__, __kintmp_qs__ und __kintmp_qt__ generiert.
-Diese Ausdrücke setzen für die Kinematikzwischengrößen aus __kintmp_s__ Ausdrücke nur in Abhängigkeit konstanter Parameter und der verallgemeinerten Koordinaten ein.
-__kintmp_subsexp__ enthält dabei Ausdrücke für Sinus und Cosinus der Parameter aus __kintmp_s__.
-__kintmp_qs__ und __kintmp_qt__ enthalten Ausdrücke direkt für __kintmp_s__ und __kintmp_t__.
-Die Verwendung von __kintmp_subsexp__ kann rechentechnische günstiger sein, da z.B. in Rotationsmatrizen oft nur Sinus und Cosinus eines MDH-Winkels auftreten, diese werden direkt ersetzt.
-Andernfalls wäre die Berechnung sinus(arctan(...)) notwendig.
+In this worksheet, the expressions __kintmp_subsexp__, __kintmp_qs__ and __kintmp_qt__ are generated.
+For the intermediate kinematics quantities from __kintmp_s__, these expressions insert terms that only depend on constant parameters and the generalized coordinates.
+__kintmp_subsexp__ contains expressions for sine and cosine of the parameters from __kintmp_s__.
+__kintmp_qs__ and __kintmp_qt__ contain expressions directly for __kintmp_s__ and __kintmp_t__.
+Using __kintmp_subsexp__ can be computationally more efficient, because, e.g., rotation matrices often only contain sine and cosine of an MDH angle, which are then substituted directly.
+Otherwise, the computation sine(arctan(...)) would be necessary.
 
-#### Werte für die Kinematische Parameter <a name="werte_kinematikparameter"></a> 
+#### Values of the kinematics parameters <a name="werte_kinematikparameter"></a> 
 
-Damit die Testfunktionen funktionieren, müssen konkrete Zahlenwerte für die Kinematikparameter vorgegeben werden.
-Die Konstanten müssen in der Datei 
+For the test functions to work, specific numerical values of the kinematics parameters have to be provided.
+The constants have to be entered in the file 
 ```
 robot_codegen_constraints/%RN%_kinematic_parameter_values.m
 ```
-eingetragen sein und Variablen initialisieren, die den gleichen Namen haben, wie die in `%RN%_kinematic_constraints.mpl` verwendeten Konstanten.
-Z. B. __l1__, __l2__, ... für konstante Längen.
-Falls in der Definitionsdatei robot_env auch bereits andere Konstanten als __a1__, ... definiert wurden sind diese hier auch zu definieren.
+and have to initialize variables with the same names as the constants used in `%RN%_kinematic_constraints.mpl`,
+e.g. __l1__, __l2__, ... for constant lengths.
+If constants other than __a1__, ... have already been defined in the definition file robot_env, they have to be defined here as well.
 
-Falls kinematische Zwangsbedingungen existieren, können die Parameter im Allgemeinen nicht zufällig zum Testen gewählt werden, da sonst die kinematischen Zwangsbedingungen verletzt werden.
-Zusätzlich sollten auch die Grenzen für die Gelenkwinkel der Minimalkoordinaten in der Datei
+If there are kinematic constraints, the parameters can generally not be chosen randomly for testing, because the kinematic constraints would be violated otherwise.
+In addition, the limits of the joint angles of the minimal coordinates should be set in the file
 ```
 robot_codegen_constraints/%RN%_kinematic_constraints_matlab.m
 ```
-gesetzt werden. Damit wird sichergestellt, dass durch die zufälligen Winkelstellungen beim Testen die Zwangsbedingungen nicht verletzt werden.
+This ensures that the random joint configurations in the tests do not violate the constraints.
 
-#### Beispiele
+#### Examples
 
-Beispiele für die Implementierung von Zwangsbedingungen in expliziter Form finden sich in den Dateien für *KAS5m3* bis *KAS5m6* (Kraftassistenzsystem 3. Arm).
+Examples of the implementation of constraints in explicit form can be found in the files for *KAS5m3* to *KAS5m6* (force assistance system 3rd arm).
 
 #### Tests
 
-Da Systeme mit kinematischen Zwangsbedingungen sich stark unterscheiden können, gibt es (noch) keinen automatischen Test. Es wird das Testskript "%RN%_test_constr_dynamics.m" automatisch generiert, das als Basis für eigene Tests dienen kann.
+Since systems with kinematic constraints can differ considerably, there is no automatic test (yet). The test script "%RN%_test_constr_dynamics.m" is generated automatically and can serve as a basis for own tests.
 
-### Systeme mit kinematischen Zwangsbedingungen (implizite Darstellung) <a name="start_zwangsbed_impl"></a> 
+### Systems with kinematic constraints (implicit representation) <a name="start_zwangsbed_impl"></a> 
 
-Für Roboter mit implizit definierten Zwangsbedingungen muss eine Datei robot_env mit Informationen zur offenen Baumstruktur ohne Zwangsbedingungen und eine Datei robot_env_IC im Ordner robot_codegen_definitions vorliegen. Letztere enthält nur Verweise auf die Namen der Roboter mit offener Struktur oder durch explizite Form eliminierte Zwangsbedingungen.
+For robots with implicitly defined constraints, a file robot_env with information on the open tree structure without constraints and a file robot_env_IC have to exist in the folder robot_codegen_definitions. The latter only contains references to the names of the robots with open structure or with constraints eliminated by the explicit form.
 
-Die Berechnung erfolgt mit dem Startargument --ic. Falls die offene Baumstruktur bereits berechnet wurde, kann dieser Schritt mit --not_gen_serial übersprungen werden. Die Vorgehensweise ist ähnlich wie bei parallelen Robotern (s.u.).
+The computation is done with the start argument --ic. If the open tree structure has already been computed, this step can be skipped with --not_gen_serial. The procedure is similar to that for parallel robots (see below).
 
-Zur Darstellung der Zwangsbedingungen in impliziter Form muss ein Arbeitsblatt mit diesen Zwangsbedingungen für den untersuchten Roboter erstellt werden:
+To represent the constraints in implicit form, a worksheet with these constraints has to be created for the robot in question:
 
 ```
 robot_codegen_constraints/%RN%_kinematic_constraints_implicit.mpl
 robot_codegen_constraints/%RN%_kinematic_constraints_implicit.mw
 ```
 
-Eine automatische Erkennung der Zwangsbedingungen ist noch nicht implementiert.
-Damit die automatische Erkennung der Zwangsbedingungen in Zukunft funktioniert, sollte das Modell bereits die entsprechenden Konventionen befolgen, die auch in [KhalilCre1997](#quellen) für Symoro+ genannt werden und auch für openSYMORO [KhalilVijKhoMuk2014](#quellen) gelten:
-* die Transformationen in der MDH-Tabelle enthalten reale Gelenke, Schnittgelenke und virtuelle Schnitt-Koordinatensysteme (in dieser Reihenfolge)
-* die Schnitt-KS stehen immer am Ende und sind der Reihe nach automatisch den Schnittgelenken von davor zugeordnet.
-* Es müssen also die Anzahl der Körper **NL** und die Anzahl der Gelenke **NJ** entsprechend angepasst werden.
+Automatic detection of the constraints is not implemented yet.
+So that the automatic detection of the constraints works in the future, the model should already follow the corresponding conventions, which are also given in [KhalilCre1997](#quellen) for Symoro+ and apply to openSYMORO [KhalilVijKhoMuk2014](#quellen) as well:
+* the transformations in the MDH table contain real joints, cut joints and virtual cut frames (in this order)
+* the cut frames are always at the end and are automatically assigned, in order, to the preceding cut joints.
+* Therefore, the number of bodies **NL** and the number of joints **NJ** have to be adapted accordingly.
 
-Für jede Roboterdefinition ("robot_env") sollten entweder implizite, oder explizite Zwangsbedingungen definiert werden. Beides zusammen ist in der Regel nicht sinnvoll, auch wenn es prinzipiell möglich ist. Vielmehr sollte für eine Roboterkinematik unterschiedliche Eingabedateien erstellt werden (für explizit und implizit) und deren Ergebnisse dann gegeneinander getestet werden.
+For each robot definition ("robot_env"), either implicit or explicit constraints should be defined. Both together generally do not make sense, even though it is possible in principle. Instead, different input files should be created for one robot kinematics (explicit and implicit), and their results should then be tested against each other.
 
-#### Beispiele
+#### Examples
 
-Beispiele für die Implementierung von Zwangsbedingungen in impliziter Form finden sich in den Dateien für *KAS5m7u* (Kraftassistenzsystem 3. Arm). Die Endung "u" hinter dem Roboter bezeichnet das System ohne Zwangsbedingungen "u", dass zunächst aufgestellt wird. Weitere Beispiele mit dem vollständigen Aufruf der Toolbox befinden sich im Repo serhybrob-mdl.
+Examples of the implementation of constraints in implicit form can be found in the files for *KAS5m7u* (force assistance system 3rd arm). The ending "u" after the robot name denotes the system without constraints ("u"), which is set up first. Further examples with the complete call of the toolbox are in the repository robsynth-serhybroblib ([GitHub](https://github.com/SchapplM/robsynth-serhybroblib), [LUH internal](https://gitlab.projekt.uni-hannover.de/imes-gruppe-robotik/serhybrob-mdl)).
 
-### Parallele Roboter
+### Parallel robots
 
-Für parallele Roboter muss die Datei robot_env mit den Definitionen (MDH-Parametern usw.) und robot_env_par mit Informationen zur parallelen Struktur erstellt werden.
-Beispiele sind in robot_codegen_definitions/examples zu finden (Präfix "P" für parallel und "S" für seriell).
+For parallel robots, the file robot_env with the definitions (MDH parameters etc.) and the file robot_env_par with information on the parallel structure have to be created.
+Examples can be found in robot_codegen_definitions/examples (prefix "P" for parallel and "S" for serial).
 
-Zur Berechnung müssen die oben berechneten Definitionsdateien vorliegen. Die Nutzung für PKMs erfolgt wie bei seriellen bzw. hybriden Robotern, es muss allerdings das Argument --parrob übergeben werden, damit das Skript auch parallele Berechnungen mit robot_env_par durchführt.
-Wenn die Dynamik der seriellen Ketten bereits berechnet wurde, kann dieser Schritt mit --not_gen_serial übersprungen werden.
-Es wird dann auf die Dateien der bereits berechnete Dynamik (save-Dateien aus Maple und .sh-Definitionsdateien aus der Bash)  zurückgegriffen.
+For the computation, the definition files computed above have to exist. The use for PKM is the same as for serial or hybrid robots, but the argument --parrob has to be passed so that the script also performs the parallel computations with robot_env_par.
+If the dynamics of the serial chains has already been computed, this step can be skipped with --not_gen_serial.
+The files of the dynamics computed earlier (save files from Maple and .sh definition files from the Bash) are then used.
 
-Die Berechnung basiert auf * [AbdellatifHei2009](#quellen), [Job2018_S759](#quellen).
+The computation is based on * [AbdellatifHei2009](#quellen), [Job2018_S759](#quellen).
 
-### Weitergehendes Arbeiten
+### Further work
 
-Der Aufruf der Funktionen in den Testskripten kann als Vorlage für weitere Arbeiten verwendet werden.
-Zum vereinfachten Aufruf empfiehlt es sich, Aufruffunktionen zu erstellen ("wrapper"), in denen die Parameter (Kinematik und Dynamik) durch Aufruf von Parameterfunktionen vorliegen.
+The function calls in the test scripts can be used as a template for further work.
+For simpler calls, it is recommended to create wrapper functions in which the parameters (kinematics and dynamics) are provided by calling parameter functions.
 
-#### Zusätzliche Dateien  <a name="start_zusatzdateien"></a> 
+#### Additional files  <a name="start_zusatzdateien"></a> 
 
-Falls zusätzliche Ausdrücke zu einem System exportiert werden sollen, können dazu entsprechende Skripte in den Ordnern
+If additional expressions of a system are to be exported, corresponding scripts can be stored in the folders
 ```
 robot_codegen_additional/maple
 robot_codegen_additional/scripts
 robot_codegen_additional/templates
 ```
-abgelegt werden.  
-Existiert im Ordner *scripts* eine Datei *%RN%\_maple_additional_worksheet_list_%BASE%*, werden darin enthaltene Verweise auf Maple-Skripte im Ordner *maple* mit der Code-Generierung ausgeführt. *%BASE%* bezeichnet die Basisdarstellungsmethode. Möglich sind hier *twist* oder *eulxyz*. Siehe dazu den Abschnitt [Modellkennung](#benennung_modell).  
-Die Datei *%RN%_matlab_codegen_additional* im Ordner scripts wird bei der Matlab-Funktionsgenerierung mit ausgeführt und kann aus dem generierten Matlab-Code sowie Funktionsvorlagen aus dem Ordner *templates* Matlab-Funktionen erstellen.
+.
+If the folder *scripts* contains a file *%RN%\_maple_additional_worksheet_list_%BASE%*, the Maple scripts in the folder *maple* that it refers to are run with the code generation. *%BASE%* denotes the method of representing the base. Possible values are *twist* or *eulxyz*. See the section [Model identifier](#benennung_modell).  
+The file *%RN%_matlab_codegen_additional* in the folder scripts is run along with the Matlab function generation and can create Matlab functions from the generated Matlab code and from function templates in the folder *templates*.
 
-Die Verwendung dieser zusätzlicher Dateien ist sinnvoll, um die komplette Code-Generierung zu einem System mit einem Startskript durchführen zu können.
-Beispiele sind z.B. Gleichgewichtsfunktionen für zweibeinige Roboter oder eingebaute Feder-Dämpfer-Systeme.
+Using these additional files is useful for performing the complete code generation of a system with one start script.
+Examples are balance functions for bipedal robots or built-in spring-damper systems.
 
 
-## Benennung  <a name="benennung"></a> 
+## Naming  <a name="benennung"></a> 
 
-Die einzelnen Bestandteile des Dateinamens werden durch Unterstriche getrennt.
+The individual parts of the file name are separated by underscores.
 
-### Benennung der Maple-Dateien
+### Naming of the Maple files
 
-Allgemeines Präfix: Code-Erstellung für beliebige Roboter
+General prefix: code generation for arbitrary robots
 ```
 robot
 ```
-Art der kinematischen Kette
+Kind of kinematic chain
 ```
 tree/chain
 ```
-Art der Berücksichtigung der Basis
+How the base is considered
 ```
 floatb/fixb
 ```
-Berechnung der Kinematik als Basis für weitere Berechnungen. Bisher ist nur die Methode rotmat implementiert.
+Computation of the kinematics as a basis for further computations. So far, only the method rotmat is implemented.
 ```
 rotmat/quat
 ```
-Ergebnis des Arbeitsblattes
+Result of the worksheet
 ```
 mdh_kinematics, velocity_linkframe, dynamics_worldframe, ...
 ```
-### Benennung der Matlab-Dateien
+### Naming of the Matlab files
 
-Im Folgenden werden die kryptischen Dateinamen der generierten Matlabfunktionen erklärt.
-Die umständlichen Dateinamen sind notwendig, um Funktionen zu unterscheiden, die mit unterschiedlichen Berechnungsmethoden erstellt werden. Falls die Dateinamen zu umständlich werden ist eine Umbenennung der generierten Dateien zu empfehlen.
-Die kryptischen Abkürzungen sind für die Beschränkung der Funktionsnamenslänge auf 63 Zeichen notwendig.
+The cryptic file names of the generated Matlab functions are explained in the following.
+The cumbersome file names are necessary to distinguish functions that are created with different computation methods. If the file names become too cumbersome, renaming the generated files is recommended.
+The cryptic abbreviations are necessary because the length of function names is limited to 63 characters.
 
-Teil 1: Name des Roboters. Wird in Umgebungsvariablendatei robot_env festgelegt
+Part 1: name of the robot. Set in the environment variable file robot_env
 
-Teil 2: Funktionskennung
+Part 2: function identifier
 
-* coriolismat (Matrix der Coriolis- und Zentrifugalkraft)
-* coriolisvec (Gelenkmomente der Coriolis- und Zentrifugalkraft)
-* energypot (Potentielle Energie)
-* energykin (Kinetische Energie)
-* gravload (Gelenkdrehmoment resultierend aus Gravitationsbelastung)
-* inertia (Massenmatrix)
-* inertiaD (Zeitableitung der Massenmatrix)
-* invdyn (Inverse Dynamik: Kräfte resultierend aus allen dynamischen Einflüssen)
-  * invdynf: Schnittkräfte in den Gelenken resultierend aus inverser Dynamik
-  * invdynm: Schnittmomente in den Gelenken
-  * invdynJ: Gelenkmomente
-  * invdynB: Basis-Reaktionskraft und -Moment
-* jacobig (Geometrische Jacobi-Matrix: Zusammenhang zwischen translatorischer- und Winkelgeschwindigkeit zu den Geschwindigkeiten der verallgemeinerten Koordinaten)
-* jacobigD (Zeitableitung der geometrischen Jacobi-Matrix)
-* jacobia (Analytische Jacobi-Matrix: Statt der Winkelgeschwindigkeit besteht im rotatorischen Teil der Bezug zur Zeitableitung der Orientierungsdarstellung (z.B. Zeitableitung der Euler-Winkel)
-* jacobiaD (Zeitableitung der analytischen Jacobi-Matrix)
-* jacobiR (Ableitung der Rotationsmatrix nach den Gelenkwinkeln)
-* kinconstr_expl (Explizite Darstellung von kinematischen Zwangsbedingungen)
-* kinconstr_expl_jacobian, kinconstr_expl_jacobianD (Ableitung der expliziten Form der kinematischen Zwangsbedingungen nach den verallgemeinerten Koordinaten)
-* kinconstr_impl (Implizite Darstellung von kinematischen Zwangsbedingungen). Diese Funktion dient nur der Kontrolle und muss immer Null sein
-* kinconstr_impl_act_jacobian, kinconstr_impl_act_jacobianD (Ableitung der impliziten Form der kinematischen Zwangsbedingungen nach den Koordinaten der aktiven Gelenke)
-* kinconstr_impl_pas_jacobian, kinconstr_impl_pas_jacobianD (Ableitung der impliziten Form der kinematischen Zwangsbedingungen nach den Koordinaten der passiven Gelenke)
+* coriolismat (matrix of the Coriolis and centrifugal forces)
+* coriolisvec (joint torques of the Coriolis and centrifugal forces)
+* energypot (potential energy)
+* energykin (kinetic energy)
+* gravload (joint torque resulting from gravitational load)
+* inertia (mass matrix)
+* inertiaD (time derivative of the mass matrix)
+* invdyn (inverse dynamics: forces resulting from all dynamic effects)
+  * invdynf: cut forces in the joints resulting from inverse dynamics
+  * invdynm: cut moments in the joints
+  * invdynJ: joint torques
+  * invdynB: base reaction force and moment
+* jacobig (geometric Jacobian: relation between translational and angular velocity and the velocities of the generalized coordinates)
+* jacobigD (time derivative of the geometric Jacobian)
+* jacobia (analytic Jacobian: instead of the angular velocity, the rotational part refers to the time derivative of the orientation representation, e.g. the time derivative of the Euler angles)
+* jacobiaD (time derivative of the analytic Jacobian)
+* jacobiR (derivative of the rotation matrix with respect to the joint angles)
+* kinconstr_expl (explicit representation of kinematic constraints)
+* kinconstr_expl_jacobian, kinconstr_expl_jacobianD (derivative of the explicit form of the kinematic constraints with respect to the generalized coordinates)
+* kinconstr_impl (implicit representation of kinematic constraints). This function only serves as a check and always has to be zero
+* kinconstr_impl_act_jacobian, kinconstr_impl_act_jacobianD (derivative of the implicit form of the kinematic constraints with respect to the coordinates of the active joints)
+* kinconstr_impl_pas_jacobian, kinconstr_impl_pas_jacobianD (derivative of the implicit form of the kinematic constraints with respect to the coordinates of the passive joints)
 
-Teil 3: Kennung der Kette
+Part 3: chain identifier
 
-* J ("joint"; Nur Einfluss auf die Gelenke, nicht Einfluss auf die Basis)
-* JB ("joint-base"; Einfluss der Basis auf die Gelenke; bei Massenmatrix)
-* B ("base"; Nur Einfluss auf die Basis)
+* J ("joint"; only effect on the joints, not on the base)
+* JB ("joint-base"; effect of the base on the joints; for the mass matrix)
+* B ("base"; only effect on the base)
 
-Teil 4: Modellkennung  <a name="benennung_modell"></a> 
+Part 4: model identifier  <a name="benennung_modell"></a> 
 
-* fixb (Fixed Base Modell: Orientierung, Geschwindigkeit und Beschleunigung der Basis werden nicht berücksichtigt. Impliziert bei einigen Funktionen "joint")
-* floatb_twist  (Floating Base Modell: Geschwindigkeit und Beschleunigung der Basis werden berücksichtigt. Nicht aber die Orientierung)
-* floatb_eulxyz  (Floating Base Modell: Orientierung (EulerXYZ), und die Zeitableitungen der Euler-Winkel werden für die Basis-Geschwindigkeit und -Beschleunigung verwendet.)
+* fixb (fixed-base model: orientation, velocity and acceleration of the base are not considered. Implies "joint" for some functions)
+* floatb_twist  (floating-base model: velocity and acceleration of the base are considered, but not the orientation)
+* floatb_eulxyz  (floating-base model: the orientation (Euler XYZ) and the time derivatives of the Euler angles are used for the base velocity and acceleration.)
 
-Teil 5: Regressorform. 
-Um die gewünschte Größe zu erhalten, muss der ausgegebene Regressorvektor bzw. -Matrix mit dem Parametervektor multipliziert werden.
+Part 5: regressor form. 
+To obtain the desired quantity, the output regressor vector or matrix has to be multiplied by the parameter vector.
 
-* regmin (Regressor basierend auf Minimalparametern) (siehe [GautierKhalil1990])
-* reg2 (Regressor basierend auf Parametersatz 2) (siehe [GautierKhalil1988], [GautierKhalil1990])
+* regmin (regressor based on minimal parameters) (see [GautierKhalil1990])
+* reg2 (regressor based on parameter set 2) (see [GautierKhalil1988], [GautierKhalil1990])
 
-Teil 6: Berechnungskennung
+Part 6: computation identifier
 
-* s (Funktion wurde aus symbolisch generiertem Code (sym) aus Maple-Skripten erzeugt. Im Gegenssatz zu "num")
-* n (Funktion wurde numerisch z.B. nur in Matlab erzeugt. Z.B. rekursives Newton-Euler in Matlab).
-* lag (Es wurde das Lagrange-Verfahren benutzt)
-* new (Es wurde das Newton-Euler-Verfahren benutzt)
-* CRB (Composite Rigid Body Algorithm aus [Featherstone2008](#quellen). Verfahren zur Berechnung der Massenmatrix)
+* s (function was created from symbolically generated code (sym) from Maple scripts, as opposed to "num")
+* n (function was created numerically, e.g. only in Matlab, such as recursive Newton-Euler in Matlab).
+* lag (the Lagrange method was used)
+* new (the Newton-Euler method was used)
+* CRB (composite rigid body algorithm from [Featherstone2008](#quellen). Method for computing the mass matrix)
 
-Teil 7: Parameterkennung
-Kennzeichnung, welche Parameter als Eingabe für die Funktion verwendet werden.
-* vp1 (Parametersatz 1, variable Parameter)
-* vp2 (Parametersatz 2, variable Parameter)
-* mdp (Dynamik-Minimalparametervektor; minimale Zusammenfassung; siehe unten)
+Part 7: parameter identifier
+Denotes which parameters are used as input of the function.
+* vp1 (parameter set 1, variable parameters)
+* vp2 (parameter set 2, variable parameters)
+* mdp (minimal dynamics parameter vector; minimal grouping; see below)
 
-Teil 8:  Kennung für variable Parameter
+Part 8:  identifier for variable parameters
 
-Alle Parameter müssen der Funktion übergeben werden (siehe Funktionsköpfe). Ist in vp1/vp2 bereits enthalten.
+All parameters have to be passed to the function (see function headers). Already included in vp1/vp2.
 
-* vp (Variable Parameter als Eingang)
-* vr (Eingabe ist eine variable Regressormatrix, die ihrerseits sowohl die Kinematikparameter als auch die Gelenkzustände beinhaltet)
+* vp (variable parameters as input)
+* vr (the input is a variable regressor matrix, which itself contains both the kinematics parameters and the joint states)
 
-Teil 9: Trajektorie
+Part 9: trajectory
 
-* traj (Der Funktionsaufruf gilt für eine gesamte Trajektorie: Alle sonst zeitabhängigen Größen wie q, qD, tau, x sind jetzt Zeitreihen, bei denen die Zeit in den Zeilen der Eingabe-Matrix steht und die Vektor-Einträge in den Spalten).
+* traj (the function call applies to a whole trajectory: all quantities that are otherwise time-dependent, such as q, qD, tau, x, are now time series with the time in the rows of the input matrix and the vector entries in the columns).
 
-Teil 10: Kompilierungskennung
+Part 10: compilation identifier
 
-* mex (Kompilierte Funktionen (mit Matlab-Funktion `matlabfcn2mex`) laufen ungefähr 10 mal schneller)
+* mex (compiled functions (with the Matlab function `matlabfcn2mex`) run about 10 times faster)
 
-Beispiele:
+Examples:
 * lwr4p_gravloadJ_floatb_twist_slag_vp1
 * lwr4p_energykin_floatb_twist_slag_vp2
 * lwr4p_inertiaJ_regmin_slag_vp
@@ -454,17 +458,17 @@ Beispiele:
 * lwr4p_invdyn_floatb_eulxyz_nnew_vp1
 * lwr4p_energypot_fixb_reg2_slag_vp
 
-#### Parameter
+#### Parameters
 
-* Parametersatz 1 (par1). Masse, Schwerpunkt, Trägheitstensor um den Schwerpunkt ("physical parameters")
-* Parametersatz 2 (par2). Masse, Erstes Moment, Trägheitstensor um den Koordinatenursprung ("inertial Parameters")
-* Minimalparametersatz (mdp). Neugruppierung des Parametersatzes 2 ("base parameters"; base bezeichnet hier nicht die Basis des Roboters, sondern die Minimaldarstellung der Parameter im mathematischen Sinne)
+* Parameter set 1 (par1). Mass, center of mass, inertia tensor about the center of mass ("physical parameters")
+* Parameter set 2 (par2). Mass, first moment, inertia tensor about the coordinate origin ("inertial parameters")
+* Minimal parameter set (mdp). Regrouping of parameter set 2 ("base parameters"; here, base does not denote the base of the robot, but the minimal representation of the parameters in the mathematical sense)
 
-## Globale Variablen in Maple
+## Global variables in Maple
 
-Diese Variablen sollten in allen Maple-Arbeitsblättern nicht verwendet werden, da sie aus den Ergebnisdateien anderer Arbeitsblätter geladen werden. Die Variablen werden hauptsächlich im Definitionsskript erstellt (robot_tree_floatb_twist_definitions.mw).
+These variables should not be used in any Maple worksheet, because they are loaded from the result files of other worksheets. The variables are mainly created in the definition script (robot_tree_floatb_twist_definitions.mw).
 
-Anzahl Freiheitsgrade (Gesamt, Basis und Gelenke)
+Number of degrees of freedom (total, base and joints)
 
 ```
 N
@@ -472,56 +476,56 @@ NQB
 NQJ
 ```
 
-Anzahl der Körper
+Number of bodies
 ```
 NL
 ```
-Verallgemeinerte Koordinaten
+Generalized coordinates
 ```
 q_s, q_t
 qD_s, qD_t
 qDD_s, qDD_t
 ```
-Verallgemeinerte Koordinaten der Gelenke
+Generalized coordinates of the joints
 ```
 qJ_s, qJ_t
 qJD_s, qJD_t
 qJDD_s, qJDD_t
 ```
-Verallgemeinerte Koordinaten der Basis
+Generalized coordinates of the base
 ```
 X_base_t, X_base_s
 V_base_t, V_base_s
 VD_base_t, VD_base_s
 ```
-MDH-Parameter
+MDH parameters
 ```
 a, d, alpha, qoffset, b, beta, theta, v, sigma, mu
 ```
-Dynamik-Parameter
+Dynamics parameters
 ```
 M, r_i_i_Si, mr_i_i_Si, I_i_Si, I_i_i, PV2_mat, PV2_vec
 ```
-## Ordner- und Dateistruktur <a name="ordnerstruktur"></a> 
+## Folder and file structure <a name="ordnerstruktur"></a> 
 
-Für Maple-Arbeitsblätter werden die eingehenden Ergebnisdateien mit "<--" und die gespeicherten Ergebnisse mit "-->" angezeigt.
-Bei beweglicher Basis werden je nach vorheriger Definition Dateien mit floatb_twist oder floatb_eulxyz erstellt. Hier werden beispielhaft nur die Dateien mit "twist" genannt.
+For Maple worksheets, the incoming result files are shown with "<--" and the saved results with "-->".
+For a moving base, files with floatb_twist or floatb_eulxyz are created, depending on the previous definition. Here, only the files with "twist" are named as an example.
 
-Dateien:
-* .mw Maple-Arbeitsblätter
-* .mpl Maple-Text. Enthält die selben Befehle wie die Maple-Arbeitsblätter, aber ohne Formatierung. Wird bei Änderung der Arbeitsblätter angepasst. Diese Dateien sind notwendig, um die Berechnungen mit Skripten aus der Kommandozeile auszuführen.
-* ..._maple.m Gespeicherte Maple-Ausdrücke (Maple-internes, komprimiertes Format)
-* ..._maple die selben Ausdrücke wie in den _maple.m Dateien, allerdings unkomprimiert (im Maple-Eingabeformat). Dadurch vom Benutzer lesbar, aber bei großen Ausdrücken lange Zeitdauer zum Importieren. Dienen eher der Information des Nutzers.
-* ..._matlab.m Exportierter Matlab-Code
-* proc_... Maple-Prozedur (Funktionsdefinition als Reintext, Maple-Eingabeformat)
+Files:
+* .mw Maple worksheets
+* .mpl Maple text. Contains the same commands as the Maple worksheets, but without formatting. Adapted when the worksheets change. These files are necessary for running the computations with scripts from the command line.
+* ..._maple.m Saved Maple expressions (Maple-internal, compressed format)
+* ..._maple the same expressions as in the _maple.m files, but uncompressed (in Maple input format). Therefore readable by the user, but importing large expressions takes long. Rather serve to inform the user.
+* ..._matlab.m Exported Matlab code
+* proc_... Maple procedure (function definition as plain text, Maple input format)
 
-Ab dem Abschnitt [Definitionen](#ordner_definitionen) entspricht die Reihenfolge der Skripte der Reihenfolge, in der die Skripte ausgeführt werden.
+From the section [Definitions](#ordner_definitionen) on, the order of the scripts corresponds to the order in which the scripts are run.
 
-### Ergebnisse der Code-Generierung <a name="ergebnisordner"></a> 
+### Results of the code generation <a name="ergebnisordner"></a> 
 
-Die Ergebnisse der Code-Generierung werden im Ordner "codeexport" abgelegt.
-Für jedes System werden eigene Unterordner für temporäre Maple- und Matlab-Ausdrücke ("tmp"), für fertige Matlab-Funktionen ("matlabfcn"), für Simulink-Modelle und -Bibliotheken ("simulink") und für Testfunktionen ("testfcn") angelegt.
-Die letzteren drei sollten danach z.B. in ein eigenes Repo für das untersuchte System kopiert werden. Es bietet sich an, die Ordner direkt beizubehalten.
+The results of the code generation are stored in the folder "codeexport".
+For each system, separate subfolders are created for temporary Maple and Matlab expressions ("tmp"), for finished Matlab functions ("matlabfcn"), for Simulink models and libraries ("simulink") and for test functions ("testfcn").
+The latter three should then be copied, e.g., to a separate repository for the system in question. It makes sense to keep the folders as they are.
 ```
 /codeexport/
   %RN%/tmp/
@@ -529,11 +533,11 @@ Die letzteren drei sollten danach z.B. in ein eigenes Repo für das untersuchte 
   %RN%/simulink/
   %RN%/testfcn/
 ```
-Die Ergebnisse der Toolbox können am einfachsten anhand der Modultests im Ordner testfcn überblickt werden.
+The easiest way to get an overview of the results of the toolbox is through the unit tests in the folder testfcn.
 
-Ergebnisdateien sollten nicht händisch bearbeitet werden, damit die Änderungen bei einer erneuten Generierung nicht überschrieben werden.
+Result files should not be edited manually, so that the changes are not overwritten when they are generated again.
 
-### Koordinatentransformation
+### Coordinate transformation
 ```
 /transformation
   proc_rotx
@@ -545,7 +549,7 @@ Ergebnisdateien sollten nicht händisch bearbeitet werden, damit die Änderungen
   proc_troty
   proc_trotz
 ```
-### Hilfsfunktionen
+### Helper functions
 ```
 /helper
   proc_convert_s_t
@@ -555,9 +559,9 @@ Ergebnisdateien sollten nicht händisch bearbeitet werden, damit die Änderungen
   proc_Lagrange1
   proc_LagrangeN
 ```
-### Definitionen <a name="ordner_definitionen"></a> 
+### Definitions <a name="ordner_definitionen"></a> 
 
-Der Ordner examples enthält Beispiele für die Datei robot_env.
+The folder examples contains examples of the file robot_env.
 ```
 /robot_codegen_definitions
   examples/
@@ -576,48 +580,48 @@ Der Ordner examples enthält Beispiele für die Datei robot_env.
       --> robot_tree_floatb_definitions
       --> robot_tree_floatb_eulxyz_definitions
 ```
-In der Datei robot_env können folgende Variablen definiert werden:
+The following variables can be defined in the file robot_env:
 
-* __NJ__: Anzahl der Gelenke. Dazu zählen auch virtuelle Gelenke und konstante Transformationen, die einen eigenen Eintrag in der MDH-Tabelle haben.
-* __NQJ__: Anzahl der Minimalkoordinaten. Bei Systeme ohne Zwangsbedingungen gleich __NJ__ zu setzen
-* __NL__: Anzahl der Körper (Optional). Falls (implizit definierte) Zwangsbedingungen vorliegen, werden mehr Koordinatensysteme definiert als Körper vorhanden sind. Siehe [KhalilBen1995](#quellen), [BriotKha2015](#quellen). Die Basis wird als Körper mitgezählt.
-* __qoffset__, __theta__, __alpha__, __d__, __a__, __v__, __b__, __beta__. MDH-Parameter (siehe oben)
-* __sigma__, __mu__ (optional): Eigenschaften der Gelenke. Falls nicht gesetzt, werden die Gelenke als rotatorisch und aktuiert angenommen.
-* __kintmp_t__, __kintmp_s__ (optional): Zusätzliche zeitabhängige Winkel für kinematische Zwangsbedingungen (die keine Minimalkoordinaten sind).
+* __NJ__: number of joints. This includes virtual joints and constant transformations that have their own entry in the MDH table.
+* __NQJ__: number of minimal coordinates. To be set equal to __NJ__ for systems without constraints
+* __NL__: number of bodies (optional). If there are (implicitly defined) constraints, more coordinate frames are defined than there are bodies. See [KhalilBen1995](#quellen), [BriotKha2015](#quellen). The base is counted as a body.
+* __qoffset__, __theta__, __alpha__, __d__, __a__, __v__, __b__, __beta__. MDH parameters (see above)
+* __sigma__, __mu__ (optional): properties of the joints. If not set, the joints are assumed to be revolute and actuated.
+* __kintmp_t__, __kintmp_s__ (optional): additional time-dependent angles for kinematic constraints (which are not minimal coordinates).
 
-Die Datei stellt eine Maple-Eingabe dar. Die Variablen müssen daher mit "__:=__" definiert werden und jede Zeile mit "__:__" abgeschlossen werden.
-Da die Definitionen in jedem Maple-Arbeitsblatt am Ende der Initialisierung geladen werden, ist es möglich, hier Standardeinstellungen zu überschreiben, wie z.B. durch die Definition der Variablen
-* __codegen_opt__: (Optionen: [2], 1, 0) Der Grad der Code-Optimierung für den Export lässt sich steuern und die Rechenzeit der Generierung damit erhöhen (Standardmäßig auf 2, geringere Optimierung mit 1 oder 0).
-* __g_world__: Standardmäßig wird der Gravitationsvektor mit `g_world := <g1;g2;g3>:` definiert (bei weggelassenem Eintrag). Durch die Wahl von `g_world := <0;0;g3>:` kann z.B. ein senkrecht stehender Roboter modelliert werden. Es müssen die Bezeichnungen g1, g2, g3 verwendet werden.
-* __user_M__: Definition von Massenparametern der Robotersegmente. Kann benutzt werden, um einzelne Massen zu Null zu setzen, um die Dynamik-Gleichungen zu vereinfachen. Format als Maple-Variable: `user_M := <0;M1;M2;0;M4>:` (einzelne Massen sollten als M1, M2, ... benannt werden).
-* __user_CoM__: Schwerpunktskomponenten zu Null setzen (z.B. aufgrund von Symmetrie). Beispiel: `user_CoM := <<0;0;0>|<0;SY1;SZ1>|<SX2;SY2;0>>:` (Komponenten sollten SX1,... heißen oder z.B. Längenparameter enthalten wie L1/2).
-* __user_inertia__: Einträge des (schwerpunktsbezogenen) Trägheitstensors zu Null setzen. Beispiel: `user_inertia := <<0;0;0;0;0;0>|<XXC1;0;0;YYC1;0;ZZC1>>:` (weitere Segmente in Maple-Syntax mit `|` anhängen. Aus Symmetrie können z.B. Deviationsmomente zu Null gesetzt werden).
+The file is a Maple input. The variables therefore have to be defined with "__:=__" and each line has to end with "__:__".
+Since the definitions are loaded in each Maple worksheet at the end of the initialization, default settings can be overwritten here, e.g. by defining the variables
+* __codegen_opt__: (options: [2], 1, 0) The degree of code optimization for the export can be controlled, which increases the computation time of the generation (2 by default, less optimization with 1 or 0).
+* __g_world__: by default, the gravity vector is defined by `g_world := <g1;g2;g3>:` (if the entry is omitted). Choosing `g_world := <0;0;g3>:`, e.g., models an upright robot. The names g1, g2, g3 have to be used.
+* __user_M__: definition of mass parameters of the robot links. Can be used to set individual masses to zero in order to simplify the dynamics equations. Format as a Maple variable: `user_M := <0;M1;M2;0;M4>:` (individual masses should be named M1, M2, ...).
+* __user_CoM__: set components of the center of mass to zero (e.g. due to symmetry). Example: `user_CoM := <<0;0;0>|<0;SY1;SZ1>|<SX2;SY2;0>>:` (components should be named SX1,... or, e.g., contain length parameters such as L1/2).
+* __user_inertia__: set entries of the inertia tensor (about the center of mass) to zero. Example: `user_inertia := <<0;0;0;0;0;0>|<XXC1;0;0;YYC1;0;ZZC1>>:` (append further links in Maple syntax with `|`. Due to symmetry, e.g., products of inertia can be set to zero).
 
-Weitere Möglichkeiten sind:
-* __codegen_kinematics_opt__: (Optionen: [true], false) Verhindert mit false in robot_tree_floatb_rotmat_mdh_kinematics.mw die Zusammenfassung paralleler Gelenke; sinnvoll bei Elimination von kinematischen Zwangsbedingungen
-* __codegen_kinematics_subsorder__: (Optionen: [1], 2) (beeinflusst, ob in robot_tree_floatb_rotmat_mdh_kinematics.mw die Substitution der abhängigen Gelenke bei Existenz entsprechender kinematischer Zwangsbedingungen vor (1) oder nach (2) der Berechnung der Gesamt-Transformationsmatrix durchgeführt wird).
-* __codegen_jacobi__: (Optionen: [3], 2, 1) Steuert den Umfang der Matlab-Code-Generierung für Jacobi-Matrizen. 3: Alles (Zeitableitungen, Rotationsmatrix), 2: keine Zeitableitungen, 1: Keine Rotationsmatrix-Jacobi. Diese Option kann genutzt werden, wenn die Berechnung der Jacobi sehr lange dauert.
-* __simplify_options__: Einstellungen für die Benutzung des simplify-Befehls zur Vereinfachung von symbolischen Ausdrücken. Standard: `simplify_options:=Vector(10,-1):`. Jedem Eintrag in dem Vektor ist ein Schalter für eine Gruppen von Maple-Arbeitsblättern zugewiesen: 1=constraints, 2=kinematics, 3=kinematics_com, 4=velocity, 5=acceleration, 6=energy, 7=energy_regressor, 8=lagrange, 9_dynamics, 10=dynamics_regressor. Bei Wert 1 wird der simplify-Befehl benutzt. Bei Wert 0 nicht. Bei -1 werden die in jeweiligem Arbeitsblatt definierten Standard-Einstellungen benutzt. Generell wird der Modus nur für Systeme mit kinematischen Zwangsbedingungen genommen. Ohne ZB gibt es gemischte Vor-/Nachteile bei größerer Rechenzeit und gefährlich hohem Arbeitsspeicherverbrauch. Durch Setzen von 0 (hauptsächlich zum Debuggen oder für sehr komplexe Systeme) ist die Maple-Generierung schneller, der Matlab-Code-Export dauert dafür tendentiell länger. Für einige Arbeitsblätter sind Werte wie 2 und 3 definiert, die umfangreichere Vereinfachungen vornehmen. Das Ausmaß der symbolischen Vereinfachungen ist bestimmt durch empirisch ermittelte Grenzen, ab denen Maple sich aufhängt oder der Befehl eher eine Verschlechterung bringt.
-* __dynpar_minimization_linsolve__: Einstellung, ob als die Minimalparameter über eine analytisches Verfahren gefunden werden sollen. Falls der Rechenaufwand zu hoch wird, kann `dynpar_minimization_linsolve:=false:` gesetzt werden. Dann wird für Systeme mit verzweigter Kinematik oder kinematischen Zwangsbedingungen keine Parameterminimierung durchgeführt. Durch Setzen von `dynpar_minimization_linsolve:=true:` wird die analytische Berechnung auch durchgeführt, wenn die geometrische möglich wäre (bei seriellen Ketten). Falls nicht gesetzt, wird die passende Methode automatisch gewählt.
-* __compute_momenta__: Aktiviert die Berechnung von Impuls-Funktionen (Impuls, Drehimpuls, Ableitung, CMM, ZMP), die für Gleichgewichtsdynamik benutzt werden über `compute_momenta:=true:`. Standardmäßig deaktiviert, falls nicht gesetzt.
+Further options are:
+* __codegen_kinematics_opt__: (options: [true], false) With false, prevents the combination of parallel joints in robot_tree_floatb_rotmat_mdh_kinematics.mw; useful when eliminating kinematic constraints
+* __codegen_kinematics_subsorder__: (options: [1], 2) (affects whether robot_tree_floatb_rotmat_mdh_kinematics.mw performs the substitution of the dependent joints, if there are corresponding kinematic constraints, before (1) or after (2) computing the overall transformation matrix).
+* __codegen_jacobi__: (options: [3], 2, 1) Controls the extent of the Matlab code generation for Jacobians. 3: everything (time derivatives, rotation matrix), 2: no time derivatives, 1: no rotation-matrix Jacobian. This option can be used if computing the Jacobian takes very long.
+* __simplify_options__: settings for using the simplify command to simplify symbolic expressions. Default: `simplify_options:=Vector(10,-1):`. Each entry of the vector is assigned a switch for a group of Maple worksheets: 1=constraints, 2=kinematics, 3=kinematics_com, 4=velocity, 5=acceleration, 6=energy, 7=energy_regressor, 8=lagrange, 9_dynamics, 10=dynamics_regressor. With value 1, the simplify command is used; with value 0, it is not. With -1, the default settings defined in the respective worksheet are used. In general, the mode is only used for systems with kinematic constraints. Without constraints there are mixed advantages and disadvantages, with longer computation time and dangerously high memory consumption. Setting 0 (mainly for debugging or for very complex systems) makes the Maple generation faster, but the Matlab code export tends to take longer. For some worksheets, values such as 2 and 3 are defined, which perform more extensive simplifications. The extent of the symbolic simplifications is determined by empirically found limits beyond which Maple hangs or the command rather makes things worse.
+* __dynpar_minimization_linsolve__: setting whether the minimal parameters are to be found by an analytical method. If the computational effort becomes too high, `dynpar_minimization_linsolve:=false:` can be set. Then, no parameter minimization is performed for systems with branched kinematics or kinematic constraints. With `dynpar_minimization_linsolve:=true:`, the analytical computation is also performed if the geometric one would be possible (for serial chains). If not set, the suitable method is chosen automatically.
+* __compute_momenta__: activates, via `compute_momenta:=true:`, the computation of momentum functions (momentum, angular momentum, derivative, CMM, ZMP) used for balance dynamics. Deactivated by default if not set.
 
-Zu beachten ist, dass in die Maple-Vektoren am einfachsten nur symbolische Ausdrücke eingesetzt werden sollten, die so heißen, wie das Vektorelement selbst. Also __a1__, __a2__ in __a__, __d1__, __d2__ in __d__, __qoffset3__, __qoffset4__ in __qoffset__ und so weiter. Zusätzlich können Nullen und Winkelangaben ("__Pi__", großgeschrieben) eingesetzt werden (vereinfacht die Ergebnisse).
-Sollen die Geometrieparameter anders benannt sein (z.B. __l1__, __l2__), dann sind die Hinweise aus dem Abschnitt [Werte für Kinematikparameter](#werte_kinematikparameter) zu beachten.
-Dabei muss prinzipiell darauf geachtet werden, dass keine Variablen doppelt benannt sind, z.B. eine Länge __d__, die genauso heißt wie der Vektor mit allen MDH-Längen __d__.
+Note that it is easiest to insert only symbolic expressions into the Maple vectors that have the same name as the vector element itself, i.e. __a1__, __a2__ in __a__, __d1__, __d2__ in __d__, __qoffset3__, __qoffset4__ in __qoffset__ and so on. In addition, zeros and angles ("__Pi__", capitalized) can be inserted (simplifies the results).
+If the geometry parameters are to be named differently (e.g. __l1__, __l2__), the hints in the section [Values of the kinematics parameters](#werte_kinematikparameter) have to be followed.
+In principle, care has to be taken that no variable name is used twice, e.g. a length __d__ with the same name as the vector of all MDH lengths __d__.
 
-Positivbeispiel für die Definition:
+Positive example of the definition:
 ```
 d := Matrix(7,1,[l1,0,l2,0,l3,0,0]):
 qoffset := Matrix(7,1,[0, -(1/2)*Pi, qoffset3, qoffset4, 0, 0, 0]):
 ```
 
-### Explizite kinematische Zwangsbedingungen
+### Explicit kinematic constraints
 
-Die Skripte für *explizite* kinematische Zwangsbedingungen müssen vom Benutzer erstellt werden, da jedes System unterschiedlich ist.
-Roboterspezifische Skripte müssen mit dem Namen des Roboters anfangen (hier Platzhalter *%RN%*).
-Allgemeine Berechnungen basierend auf den Zwangsbedingungen werden anschließend durchgeführt.
-Die Skripte dienen dazu, abhängige Variablen direkt zu eliminieren, damit der Lagrange-Formalismus in den unabhängigen Koordinaten gerechnet werden kann. Es ist auch möglich, implizite kinematische Zwangsbedingungen zu definieren. Siehe dazu weiter unten.
-Der Ordner examples enthält Beispiele für die Datei %RN%_kinematic_constraints.mw.
+The scripts for *explicit* kinematic constraints have to be created by the user, because each system is different.
+Robot-specific scripts have to start with the name of the robot (here the placeholder *%RN%*).
+General computations based on the constraints are performed afterwards.
+The scripts serve to eliminate dependent variables directly, so that the Lagrange formalism can be computed in the independent coordinates. It is also possible to define implicit kinematic constraints. See further below.
+The folder examples contains examples of the file %RN%_kinematic_constraints.mw.
 ```
 /robot_codegen_constraints
   examples/
@@ -630,9 +634,9 @@ Der Ordner examples enthält Beispiele für die Datei %RN%_kinematic_constraints
   %RN%_kinematic_parameter_values.m
   %RN%_kinematic_constraints_matlab.m
 ```
-### Kinematik
+### Kinematics
 
-Positionen (Koordinatensysteme, Schwerpunkten), Geschwindigkeiten, Jacobi-Matrizen. Siehe Kapitel Kinematik und Jacobi-Matrix in [OrtmaierRobI](#quellen).
+Positions (coordinate frames, centers of mass), velocities, Jacobians. See the chapters on kinematics and the Jacobian in [OrtmaierRobI](#quellen).
 ```
 /robot_codegen_kinematics
   robot_tree_floatb_rotmat_mdh_kinematics.mw
@@ -662,14 +666,14 @@ Positionen (Koordinatensysteme, Schwerpunkten), Geschwindigkeiten, Jacobi-Matriz
       <-- robot_kinematics_rotmat_maple.m
       <-- robot_velocity_worldframe_floatb_twist_maple.m
 ```
-### Implizite kinematische Zwangsbedingungen
+### Implicit kinematic constraints
 
-Die Skripte für *implizite* kinematische Zwangsbedingungen müssen ebenfalls vom Benutzer erstellt werden. Für die impliziten Zwangsbedingungen werden die Ergebnisse der Kinematik benutzt, z.B. um vektorielle Schleifen zu schließen. Die roboterspezifischen Skripte müssen ebenfalls mit dem Namen des Roboters anfangen (Platzhalter *%RN%*).
-Anschließend erfolgt wie bei den expliziten Zwangsbedingungen eine allgemeine Berechnungen z.B. für Gradientmatrizen aus den Zwangsbedingungen.
-Implizite Zwangsbedingungen sollten nur für die Modelle der offenen Baumstruktur angegeben werden.
-Siehe dazu auch [KhalilBen1995](#quellen), [Docquier2013](#quellen), [DoThanhKotHeiOrt2009b](#quellen)
-Der Ordner examples enthält Beispiele für die Datei %RN%_kinematic_constraints_implicit.mw.
-Weitere Beispiele sind im Repo "serhybrob-mdl" zu finden.
+The scripts for *implicit* kinematic constraints also have to be created by the user. The results of the kinematics are used for the implicit constraints, e.g. to close vector loops. The robot-specific scripts also have to start with the name of the robot (placeholder *%RN%*).
+As for the explicit constraints, general computations follow, e.g. for gradient matrices of the constraints.
+Implicit constraints should only be specified for the models of the open tree structure.
+See also [KhalilBen1995](#quellen), [Docquier2013](#quellen), [DoThanhKotHeiOrt2009b](#quellen)
+The folder examples contains examples of the file %RN%_kinematic_constraints_implicit.mw.
+Further examples can be found in the repository robsynth-serhybroblib ([GitHub](https://github.com/SchapplM/robsynth-serhybroblib), [LUH internal](https://gitlab.projekt.uni-hannover.de/imes-gruppe-robotik/serhybrob-mdl)).
 
 ```
 /robot_codegen_constraints
@@ -683,9 +687,9 @@ Weitere Beispiele sind im Repo "serhybrob-mdl" zu finden.
       <-- robot_tree_floatb_definitions
       <-- kinematic_constraints_implicit_maple.m
 ```
-### Energie
+### Energy
 
-Berechnet die Energie des Systems mit unterschiedlichen Darstellungsweisen. Siehe Kapitel Dynamik in [OrtmaierRobI](#quellen) und [KhalilDom2002](#quellen).
+Computes the energy of the system in different representations. See the chapter on dynamics in [OrtmaierRobI](#quellen) and [KhalilDom2002](#quellen).
 ```
 /robot_codegen_energy
   robot_tree_floatb_rotmat_energy_worldframe_par1
@@ -726,11 +730,11 @@ Berechnet die Energie des Systems mit unterschiedlichen Darstellungsweisen. Sieh
       --> energy_potential_floatb_regressor_minpar_maple.m
 ```
 
-### Dynamik
+### Dynamics
 
-Berechnet die Dynamik. Siehe Kapitel Dynamik in [OrtmaierRobI](#quellen). Zur Berechnung der Regressorform siehe [KhalilDom2002](#quellen).
+Computes the dynamics. See the chapter on dynamics in [OrtmaierRobI](#quellen). For the computation of the regressor form see [KhalilDom2002](#quellen).
 
-Berechnung mit dem Lagrange-Formalismus:
+Computation with the Lagrange formalism:
 ```
 /robot_codegen_dynamics
   robot_tree_floatb_rotmat_lagrange_worldframe_par12.mw
@@ -750,7 +754,7 @@ Berechnung mit dem Lagrange-Formalismus:
       <-- energy_potential_fixb_regressor_minpar_maple.m
 ```
 
-Berechnung der Dynamik mit dem Newton-Euler-Verfahren:
+Computation of the dynamics with the Newton-Euler method:
 ```
 /robot_codegen_kinematics
   robot_tree_acceleration_mdh_angles.mw
@@ -778,11 +782,11 @@ Berechnung der Dynamik mit dem Newton-Euler-Verfahren:
       <-- invdyn_floatb_twist_NewtonEuler_linkframe_maple.m
 ```
 
-### Parallele Roboter
+### Parallel robots
 
-Führe folgende Arbeitsblätter nacheinander aus, nachdem bereits die inv. Dynamik für ein Bein nach dem bekannten Vorgehen berechnet wurde:
+Run the following worksheets one after the other, after the inverse dynamics of one leg has already been computed with the known procedure:
 
-Normale Form:
+Normal form:
 
 ```
 /robot_codegen_parallel
@@ -793,7 +797,7 @@ Normale Form:
   robot_para_rotmat_projection_dynamics_export.mw
 ```
 
-Regressorform:
+Regressor form:
 
 ```
 /robot_codegen_parallel
@@ -804,39 +808,39 @@ Regressorform:
   robot_para_rotmat_projection_dynamics_regressor_export.mw
 ```
 
-Besondere Eingaben für die Parallelroboter-Definitionsdatei `robot_codegen_definitions/robot_env_par`:  
-* Analog (und zusätzlich) zu den Optionen `user_M`, `user_CoM` und `user_inertia` [(s.o.)](#ordner_definitionen) können auch (optional) vereinfachte Massen- und Trägheitsparameter für die mobile Plattform der PKM vorgegeben werden. Dadurch werden Dynamikfunktionen vereinfacht und die Anzahl der Parameter reduziert. Die Eingabe muss mit den folgenden Variablenbezeichnungen erfolgen: `user_M_plf := MP:`, `user_CoM_plf := <SXP;SYP;SZP>:` und `user_inertia_plf := <XXCP;XYCP;XZCP;YYCP;YZCP;ZZCP>:`. Einzelne Terme können dabei zu Null gesetzt werden.
-* `codeexport_invdyn`, `codeexport_corvec`, `codeexport_grav`, `codeexport_inertia`: Diese Optionen können lediglich auf false gesetzt werden, um eine (eventuell zu zeitaufwändige) Generierung der entsprechenden Dynamik-Terme zu verhindern. Ansonsten werden alle Terme standardmäßig generiert. Ein Setzen auf `true` ist nicht sinnvoll, da dann die Terme doppelt berechnet werden. 
+Special inputs for the parallel-robot definition file `robot_codegen_definitions/robot_env_par`:  
+* Analogous (and in addition) to the options `user_M`, `user_CoM` and `user_inertia` [(see above)](#ordner_definitionen), simplified mass and inertia parameters can (optionally) be specified for the mobile platform of the PKM. This simplifies the dynamics functions and reduces the number of parameters. The input has to use the following variable names: `user_M_plf := MP:`, `user_CoM_plf := <SXP;SYP;SZP>:` and `user_inertia_plf := <XXCP;XYCP;XZCP;YYCP;YZCP;ZZCP>:`. Individual terms can be set to zero.
+* `codeexport_invdyn`, `codeexport_corvec`, `codeexport_grav`, `codeexport_inertia`: these options can only be set to false in order to prevent a (possibly too time-consuming) generation of the corresponding dynamics terms. Otherwise, all terms are generated by default. Setting them to `true` does not make sense, because the terms would be computed twice. 
 
-### Zusätzliche Dateien
+### Additional files
 
-Die Skripte müssen vom Benutzer erstellt werden, je nach System.
-Siehe Beschreibung in [Zusätzliche Dateien](#start_zusatzdateien).
+The scripts have to be created by the user, depending on the system.
+See the description in [Additional files](#start_zusatzdateien).
 ```
 /robot_codegen_additional/scripts
   %RN%_codegen_matlab_additional_varpar.sh
   %RN%_maple_additional_worksheet_list
 ```
 
-### Skripte zur Generierung von Matlabfunktionen
+### Scripts for generating Matlab functions
 
-Hauptordner für Skripte
+Root folder for scripts
 ```
 /robot_codegen_scripts
 ```
-Temporäre Dateien zur Erzeugung von Matlabfunktionen.
-Enthält Variablendefinitionen und -deklarationen
+Temporary files for creating Matlab functions.
+Contains variable definitions and declarations
 ```
 /robot_codegen_scripts/tmp
 ```
-Textbausteine für Funktionsköpfe:
+Text blocks for function headers:
 ```
 /robot_codegen_scripts/tmp_head
   robot_matlabtmp_convert_par2_MPV_fixb.head.m
   robot_matlabtmp_coriolisvec_joint_floatb_par1.head.m
   ...
 ```
-Vorlagen-Funktionen, die für jeden Roboter einzeln generiert werden:
+Template functions that are generated individually for each robot:
 ```
 /robot_codegen_scripts/templates_num
   robot_jacobig_mdh_num.m.template
@@ -844,12 +848,12 @@ Vorlagen-Funktionen, die für jeden Roboter einzeln generiert werden:
   robot_jacobig_cutforce_mdh_num.m.template
   ...
 ```
-Die Generierung dieser Vorlagen-Funktionen ermöglicht eine Kompilierung und einen sehr effizienten Aufruf (z.B. auch in Simulink). 
-Hier können noch weitere Funktionen eingefügt werden. Einige dieser Vorlagen-Funktionen werden im Robotik-Repo versioniert. 
-Diese Dateien aus dem dortigen Ordner `kinematics`, wie z.B. `robot_constr2.m.template`, `robot_constr2grad.m.template` und `robot_invkin_eulangresidual.m.template` werden automatisch durch Skripte in den Ordner `templates_num` kopiert. 
-Ein manuelles Erstellen von symbolischen Links ist nicht notwendig.
+Generating these template functions allows compiling them and calling them very efficiently (e.g. also in Simulink). 
+Further functions can be added here. Some of these template functions are versioned in the robotics repository. 
+These files from the folder `kinematics` there, such as `robot_constr2.m.template`, `robot_constr2grad.m.template` and `robot_invkin_eulangresidual.m.template`, are copied automatically to the folder `templates_num` by scripts. 
+Creating symbolic links manually is not necessary.
 
-# Quellen <a name="quellen"></a> 
+# References <a name="quellen"></a> 
 
 * [KhalilKle1986] Khalil, W. and Kleinfinger, J.-F.: "A new geometric notation for open and closed-loop robots" (1986) <a name="KhalilKle1986"></a> 
 * [Featherstone2008] Featherstone, R.: "Rigid Body Dynamics Algorithms" (2008) <a name="Featherstone2008"></a> 
@@ -860,13 +864,13 @@ Ein manuelles Erstellen von symbolischen Links ist nicht notwendig.
 * [UdwadiaKal1992] Udwadia, Firdaus E and Kalaba, Robert E: "A new perspective on constrained motion" (1992)  <a name="UdwadiaKal1992"></a> 
 * [Docquier2013] Docquier, Nicolas and Poncelet, Antoine and Fisette, Paul: "ROBOTRAN: a powerful symbolic gnerator of multibody models" (2013) <a name="Docquier2013"></a> 
 * [DoThanhKotHeiOrt2009b] Do Thanh, Trung and Kotlarski, Jens and Heimann, Bodo and Ortmaier, Tobias: "On the inverse dynamics problem of general parallel robots" (2009)
-* [OrtmaierRobI] Ortmaier, Tobias: "Skript zur Vorlesung Robotik I"
+* [OrtmaierRobI] Ortmaier, Tobias: "Skript zur Vorlesung Robotik I" (lecture notes)
 * [KhalilBen1995] Khalil and Bennis: "Symbolic calculation of the base inertial parameters of closed-loop robots" (1995)
 * [BriotKha2015] Briot, Sébastien and Khalil, Wisama: "Dynamics of Parallel Robots" (2015)
 * [KhalilDom2002] W. Khalil and E. Dombre: "Modeling, Identification and Control of Robots" (2002)
 * [KhalilCre1997] Khalil, Wisama and Creusot, Denis: "SYMORO : A system for the symbolic modelling of robots" (1997)
 * [KhalilVijKhoMuk2014] Khalil, W. and Vijayalingam, A. and Khomutenko, B. and Mukhanov, I. and Lemoine, P. and Ecorchard, G.: "OpenSYMORO: An open-source software package for Symbolic Modelling of Robots" (2014)
 * [AbdellatifHei2009] Abdellatif, H. and Heimann, B.: Computational efficient inverse dynamics of 6-DOF fully parallel manipulators by using the Lagrangian formalism (2009)
-* [Job2018_S759] Job, T.D. (Studienarbeit; Betreuer Moritz Schappler): Implementierung einer strukturunabhängigen Dynamikmodellierung für parallelkinematische Maschinen (2018)
+* [Job2018_S759] Job, T.D. (student thesis; supervisor Moritz Schappler): Implementierung einer strukturunabhängigen Dynamikmodellierung für parallelkinematische Maschinen (2018)
 * [SchapplerLilHad2019] Schappler, M. and Lilge, T. and Haddadin, S.: Kinematics and Dynamics Model via Explicit Trigonometric Elimination of Kinematic Constraints (2019)
 * [SchapplerJobOrt2021] Schappler, M. and Job, T.D. and Ortmaier, T.: A Maple Toolchain for Rigid Body Dynamics of Serial, Hybrid and Parallel Robots (2021) <a name="SchapplerJobOrt2021"></a> 
