@@ -36,6 +36,8 @@ read "../helper/proc_convert_s_t":
 read "../helper/proc_convert_t_s": 
 read "../helper/proc_MatlabExport":
 read "../helper/proc_simplify2":
+read "../transformation/proc_rotx":
+read "../transformation/proc_rotz":
 read "../robot_codegen_definitions/robot_env":
 printf("%s. Generiere Minimalparameterregressor der Energie für %s (geometrischer Ansatz)\n", \
   FormatTime("%Y-%m-%d %H:%M:%S"), robot_name, codegen_dynpar):
@@ -131,6 +133,73 @@ mY := Matrix(NJ, 1, PV2_mat[2 .. NL, 8]):
 mZ := Matrix(NJ, 1, PV2_mat[2 .. NL, 9]):
 m :=  Matrix(NJ, 1, PV2_mat[2 .. NL, 10]):
 
+# Window for the particular regrouping of the first moments of prismatic
+# links, [KhalilBennis1995] Sect. 4.2.2 (p. 116). It concerns only the
+# translational links lying between r1, the first revolute joint, and r2,
+# the first following revolute joint whose axis is not parallel to the one
+# of r1. Outside that window the first moments of a prismatic link are
+# independent and must not be regrouped; applying the rule there was the
+# error of the versions before 2021.
+# [GautierKhalil1990] Sect. IV-C states the same restriction but gives the
+# explicit relations only for parallel or perpendicular axes (its eq. 19
+# and 20); [KhalilBennis1995] Table 1 (p. 117) and eq. (25) hold for any
+# geometry and are implemented here.
+# partcase(i) holds the case of the prismatic joint i:
+#   0  no particular regrouping (outside the window, or not decidable)
+#   1  the axis of r1 has a z component in frame i: mZ into mX and mY
+#   2  no z component, but an x and a y component: mY into mX
+#   3  only a y component: mY has no effect
+#   4  only an x component: mX has no effect
+#   5  axis of joint i parallel to the axis of r1: mX and mY to the
+#      previous link and to ZZ of the nearest revolute joint, mZ has no effect
+partcase := Vector(NJ):
+partcoeff := Matrix(NJ, 2):
+partZZ := Vector(NJ): # revolute joint that takes the ZZ term of eq. (25)
+r1 := 0:
+for i from 1 to NJ do
+  if sigma[i,1] = 0 then r1 := i: break: end if:
+end do:
+r2 := NJ+1:
+if r1 > 0 and r1 < NJ then
+  R_r1_i := IdentityMatrix(3): # rotation of frame i against frame r1
+  k_rot := r1: # nearest revolute joint towards the base
+  for i from r1+1 to NJ do
+    R_r1_i := R_r1_i . rotz(beta[i,1]) . rotx(alpha[i,1]) . rotz(theta[i,1]):
+    if sigma[i,1] = 0 then # revolute joint: is its axis still parallel to r1?
+      ax_i := simplify(R_r1_i[1,3]): ay_i := simplify(R_r1_i[2,3]):
+      if ax_i = 0 and ay_i = 0 then
+        k_rot := i:
+      else # not parallel, or not decidable: the window ends here
+        r2 := i: break:
+      end if:
+    else # prismatic joint inside the window
+      # Axis of joint r1 expressed in frame i, [KhalilBennis1995] eq. (23).
+      # Inside the window this does not depend on the joint variables,
+      # because every revolute joint in between is parallel to the axis of
+      # r1. Where it does, the case cannot be decided and nothing is done.
+      ar1_x := simplify(R_r1_i[3,1]):
+      ar1_y := simplify(R_r1_i[3,2]):
+      ar1_z := simplify(R_r1_i[3,3]):
+      partZZ[i] := k_rot:
+      if has(ar1_x, qJ_t) or has(ar1_y, qJ_t) or has(ar1_z, qJ_t) then
+        partcase[i] := 0:
+      elif ar1_x = 0 and ar1_y = 0 then
+        partcase[i] := 5:
+      elif not ar1_z = 0 then
+        partcase[i] := 1:
+        partcoeff[i,1] := ar1_x/ar1_z: partcoeff[i,2] := ar1_y/ar1_z:
+      elif not ar1_x = 0 and not ar1_y = 0 then
+        partcase[i] := 2: partcoeff[i,1] := ar1_x/ar1_y:
+      elif ar1_x = 0 then
+        partcase[i] := 3:
+      else
+        partcase[i] := 4:
+      end if:
+    end if:
+  end do:
+end if:
+printf("Erstes Drehgelenk r1=%d, erstes nicht paralleles Drehgelenk r2=%d. Sonderfaelle der Schubgelenke: %a\n", r1, r2, convert(partcase, list)):
+
 # Rekursive Berechnung der Minimalparameter
 # Rekursive Berechnung der Minimalparameter mit [HRL_IDR] (23), siehe Abbildung 1.
 # [GautierKhalil1990] (eq. 15,16)
@@ -185,20 +254,6 @@ for i from NJ by -1 to 2 do
                        + cos(theta[i,1])^2*sin(alpha[i,1])^2*YY[i,1]
                        + 2*cos(theta[i,1])*cos(alpha[i,1])*sin(alpha[i,1])*YZ[i,1]
                        + cos(alpha[i,1])^2*ZZ[i,1]:
-    # Im Kap. IV.C. sind Sonderfälle nur bezogen auf Schubgelenke definiert.
-    # Diese scheinen aber noch überhaupt nicht gut zu funktionieren. Unklar, warum.
-    # Sonderfall parallele Achsen (eq. 19)
-    if sin(alpha[i,1]) = 0 and false then # deaktiviert. TODO: Klären, ob der Sonderfall sinnvoll ist
-      ZZR_i := ZZ[i-1,1] + 2*a[i,1]*cos(theta[i,1])*mX[i,1] - 2*a[i,1]*sin(theta[i,1])*mY[i,1]:
-      mXR_i := mX[i-1,1] + cos(theta[i,1])*mX[i,1] - sin(theta[i,1])*mY[i,1]:
-      mYR_i := mY[i-1,1] + sin(theta[i,1])*cos(alpha[i,1])*mX[i,1] + cos(theta[i,1])*cos(alpha[i,1])*mY[i,1]:
-    end if:
-    # Sonderfall senkrechte Achsen (eq. 20)
-    if cos(alpha[i,1]) = 0 and false then # deaktiviert.
-      YYR_i := YY[i-1,1] + 2*a[i,1]*cos(theta[i,1])*mX[i,1] - 2*a[i,1]*sin(theta[i,1])*mY[i,1]:
-      mXR_i := mX[i-1,1] + cos(theta[i,1])*mX[i,1] - sin(theta[i,1])*mY[i,1]:
-      mZR_i := mZ[i-1,1] + sin(alpha[i,1])*sin(theta[i,1])*mX[i,1] + sin(alpha[i,1])*cos(theta[i,1])*mY[i,1]:
-    end if:
     # Zuweisung der neuen Variable (wegen Fallunterscheidung parallel/senkrecht)
     # Nur für Schubgelenke notwendig
     m[i-1 ,1] := mR_i:
@@ -211,6 +266,38 @@ for i from NJ by -1 to 2 do
     YY[i-1,1] := YYR_i:
     YZ[i-1,1] := YZR_i:
     ZZ[i-1,1] := ZZR_i:
+    # Particular regrouping of the first moments of this prismatic link,
+    # [KhalilBennis1995] Table 1 (p. 117) and eq. (25) (p. 116); the case
+    # was determined above. It is applied after the general regrouping of
+    # eq. (16), so that the ZZ term of eq. (25) is not overwritten by it.
+    if partcase[i] = 1 then # Table 1, first column: mZ is regrouped
+      mX[i,1] := mX[i,1] - partcoeff[i,1]*mZ[i,1]:
+      mY[i,1] := mY[i,1] - partcoeff[i,2]*mZ[i,1]:
+      mZ[i,1] := 0:
+    elif partcase[i] = 2 then # Table 1, second column: mY is regrouped
+      mX[i,1] := mX[i,1] - partcoeff[i,1]*mY[i,1]:
+      mY[i,1] := 0:
+    elif partcase[i] = 3 then # Table 1, third column
+      mY[i,1] := 0:
+    elif partcase[i] = 4 then # Table 1, fourth column
+      mX[i,1] := 0:
+    elif partcase[i] = 5 then # eq. (25): axis parallel to the one of r1
+      mXR2_i := mX[i-1,1] + (cos(beta[i,1])*cos(theta[i,1])
+                            -sin(beta[i,1])*cos(alpha[i,1])*sin(theta[i,1]))*mX[i,1]
+                          - (cos(beta[i,1])*sin(theta[i,1])
+                            +sin(beta[i,1])*cos(alpha[i,1])*cos(theta[i,1]))*mY[i,1]:
+      mYR2_i := mY[i-1,1] + (sin(beta[i,1])*cos(theta[i,1])
+                            +cos(beta[i,1])*cos(alpha[i,1])*sin(theta[i,1]))*mX[i,1]
+                          + (-sin(beta[i,1])*sin(theta[i,1])
+                            +cos(beta[i,1])*cos(alpha[i,1])*cos(theta[i,1]))*mY[i,1]:
+      mZR2_i := mZ[i-1,1] + sin(theta[i,1])*sin(alpha[i,1])*mX[i,1]
+                          + cos(theta[i,1])*sin(alpha[i,1])*mY[i,1]:
+      ZZ[partZZ[i],1] := ZZ[partZZ[i],1]
+        + 2*(a[i,1]*cos(theta[i,1]) + b[i,1]*sin(theta[i,1])*sin(alpha[i,1]))*mX[i,1]
+        - 2*(a[i,1]*sin(theta[i,1]) + b[i,1]*cos(theta[i,1])*sin(alpha[i,1]))*mY[i,1]:
+      mX[i-1,1] := mXR2_i: mY[i-1,1] := mYR2_i: mZ[i-1,1] := mZR2_i:
+      mX[i,1] := 0: mY[i,1] := 0: mZ[i,1] := 0:
+    end if:
   end if: # Drehgelenk/Schubgelenk
 end do: 
 
@@ -273,22 +360,12 @@ for i to NJ do
     Paramvec[ii, 1] := mX[i, 1]: ii:= ii+1:
     Paramvec[ii, 1] := mY[i, 1]: ii:= ii+1:
   else: # Schubgelenk (eq. 16)
-    if sin(alpha[i,1]) = 0 and false then # Sonderregel (eq. 19).
-      # Parameter wurden mit denen der Basisnäheren Achse zusammengelegt und werden hier nicht betrachtet.
-      # Parameter mZ fällt weg, also bleiben mX und mY übrig
-      # TODO: Unklar, was das für das Programm heißt. Folgendes noch falsch.
-      Paramvec[ii, 1] := mX[i, 1]: ii:= ii+1:
-      Paramvec[ii, 1] := mY[i, 1]: ii:= ii+1:
-    elif cos(alpha[i,1]) = 0 and false then # Sonderregel (eq. 20)
-      # Parameter mY fällt weg, also bleiben mX und mZ übrig
-      # TODO: Unklar, was das für das Programm heißt. Folgendes noch falsch.
-      Paramvec[ii, 1] := mX[i, 1]: ii:= ii+1:
-      Paramvec[ii, 1] := mZ[i, 1]: ii:= ii+1:
-    else
-      Paramvec[ii, 1] := mX[i, 1]: ii:= ii+1:
-      Paramvec[ii, 1] := mY[i, 1]: ii:= ii+1:
-      Paramvec[ii, 1] := mZ[i, 1]: ii:= ii+1:
-    end if:
+    # A first moment that the particular regrouping of [KhalilBennis1995]
+    # Sect. 4.2.2 eliminated was set to zero above and is dropped with the
+    # other zero entries below.
+    Paramvec[ii, 1] := mX[i, 1]: ii:= ii+1:
+    Paramvec[ii, 1] := mY[i, 1]: ii:= ii+1:
+    Paramvec[ii, 1] := mZ[i, 1]: ii:= ii+1:
     Paramvec[ii, 1] := m[i, 1]:  ii:= ii+1:
   end if:
 end do:
@@ -348,19 +425,21 @@ for i from 0 to NJ-1 do
     t_ges[1,i*10+ 4]:=REMOVE; # YY
     t_ges[1,i*10+ 5]:=REMOVE; # YZ
     t_ges[1,i*10+ 6]:=REMOVE; # ZZ
-    # Sonderregel (eq. 19-20). Parameter zusammengelegt in Parametervektor. Werden daher hier entfernt.
-    # Fälle vorerst auskommentiert (siehe oben). TODO: Das hat alles nicht funktioniert.
-    if sin(alpha[i+1,1]) = 0 and false then # deaktiviert!
-     u_ges[1,i*10+ 7]:=REMOVE; # mX
-     t_ges[1,i*10+ 7]:=REMOVE; # mX
+    # Columns of the first moments that the particular regrouping of
+    # [KhalilBennis1995] Sect. 4.2.2 eliminated. They have to disappear
+    # from the energy regressors as well, so that these keep as many
+    # columns as the parameter vector has entries.
+    if partcase[i+1] = 1 or partcase[i+1] = 5 then
+     u_ges[1,i*10+ 9]:=REMOVE; # mZ
+     t_ges[1,i*10+ 9]:=REMOVE; # mZ
+    end if:
+    if partcase[i+1] = 2 or partcase[i+1] = 3 or partcase[i+1] = 5 then
      u_ges[1,i*10+ 8]:=REMOVE; # mY
      t_ges[1,i*10+ 8]:=REMOVE; # mY
     end if:
-    if cos(alpha[i+1,1]) = 0 and false then # deaktiviert!
+    if partcase[i+1] = 4 or partcase[i+1] = 5 then
      u_ges[1,i*10+ 7]:=REMOVE; # mX
      t_ges[1,i*10+ 7]:=REMOVE; # mX
-     u_ges[1,i*10+ 9]:=REMOVE; # mZ
-     t_ges[1,i*10+ 9]:=REMOVE; # mZ
     end if:
   end if:
 end do: 
