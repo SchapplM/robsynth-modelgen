@@ -14,6 +14,11 @@
 #   Es handelt sich um einen parallelen Roboter
 # --not_gen_serial
 #   Die Dynamik der seriellen Kette ist bereits vorhanden und soll nicht neu berechnet werden
+# --mpv_only
+#   Nur die Funktionen der Minimalparameterform erstellen (impliziert --fixb_only).
+#   Es werden nur die Arbeitsblaetter bis zum Energie-Regressor und die
+#   Minimalparameter-Dynamik gerechnet, nicht die explizite Dynamik, die
+#   Jacobi-Matrizen und der Inertialparameter-Regressor.
 #
 # Dieses Skript im Ordner ausführen, in dem es im Repo liegt
 
@@ -32,6 +37,7 @@ CG_IC=0
 CG_PARROB=0
 CG_NOTGENSERIAL=0
 CG_KINEMATICSONLY=0
+CG_MPVONLY=0
 
 # Argumente verarbeiten
 # http://stackoverflow.com/questions/192249/how-do-i-parse-command-line-arguments-in-bash
@@ -80,6 +86,10 @@ case $key in
     --kinematics_only)
     CG_KINEMATICSONLY=1
     ;;
+    --mpv_only)
+    CG_MPVONLY=1
+    CG_FIXBONLY=1
+    ;;
     *)
     echo "Unbekannte Option: $key"
     ./robot_codegen_start.sh --help
@@ -104,6 +114,7 @@ echo CG_PARROB        = "${CG_PARROB}"
 echo CG_NOTGENSERIAL  = "${CG_NOTGENSERIAL}"
 echo CG_NOTEST        = "${CG_NOTEST}"
 echo CG_KINEMATICSONLY = "${CG_KINEMATICSONLY}"
+echo CG_MPVONLY      = "${CG_MPVONLY}"
 
 if [ "$CG_FIXBONLY" == "1" ] && [ "$CG_FLOATBONLY" == "1" ]; then
   echo "Nicht beide Optionen gleichzeitig möglich: fixb_only, floatb_only"
@@ -123,6 +134,9 @@ if [ "$CG_MINIMAL" == "1" ]; then
 fi;
 if [ "$CG_KINEMATICSONLY" == "1" ]; then
   CG_BASE_ARGUMENT="$CG_BASE_ARGUMENT --kinematics_only"
+fi;
+if [ "$CG_MPVONLY" == "1" ]; then
+  CG_BASE_ARGUMENT="$CG_BASE_ARGUMENT --mpv_only"
 fi;
 if [ "$CG_PARALLEL" == "1" ]; then
   CG_PARALLEL_ARGUMENT="--parallel"
@@ -174,10 +188,12 @@ if [ "$CG_NOTGENSERIAL" == "0" ]; then
   source $repo_pfad/robot_codegen_scripts/robot_codegen_matlab_varpar.sh $CG_BASE_ARGUMENT
 
   # Testfunktionen generieren
-  cd $repo_pfad/robot_codegen_scripts/
-  source $repo_pfad/robot_codegen_scripts/testfunctions_generate.sh
+  if [ "$CG_MPVONLY" == "0" ]; then
+    cd $repo_pfad/robot_codegen_scripts/
+    source $repo_pfad/robot_codegen_scripts/testfunctions_generate.sh
+  fi;
 
-  if [ "$CG_MINIMAL" == "0" ] && [ "$CG_NOTEST" != "1" ]; then
+  if [ "$CG_MINIMAL" == "0" ] && [ "$CG_NOTEST" != "1" ] && [ "$CG_MPVONLY" == "0" ]; then
     #Matlab-Testfunktionen starten
     if [ "$CG_KINEMATICSONLY" == "0" ]; then
       if [ ! "$CG_FIXBONLY" == "1" ]; then

@@ -9,6 +9,12 @@
 #   Nur Berechnung der Fixed-Base Funktionen.
 # --floatb_only
 #   Nur Berechnung der Fixed-Base Funktionen.
+# --mpv_only
+#   Nur die Arbeitsblaetter, die fuer die Minimalparameterform gebraucht
+#   werden: Kinematik, Geschwindigkeiten, Energie mit Parametersatz 2, der
+#   Energie-Regressor und die Minimalparameter-Dynamik. Die explizite
+#   Dynamik, die Jacobi-Matrizen und der Inertialparameter-Regressor
+#   werden uebersprungen.
 #
 # Dieses Skript im Ordner ausführen, in dem es im Repo liegt
 
@@ -24,6 +30,7 @@ CG_MINIMAL=0
 CG_FIXBONLY=0
 CG_FLOATBONLY=0
 CG_KINEMATICSONLY=0
+CG_MPVONLY=0
 
 # Argumente verarbeiten
 # http://stackoverflow.com/questions/192249/how-do-i-parse-command-line-arguments-in-bash
@@ -42,6 +49,9 @@ case $key in
     ;;
     --kinematics_only)
     CG_KINEMATICSONLY=1
+    ;;
+    --mpv_only)
+    CG_MPVONLY=1
     ;;
     *)
             # unknown option
@@ -200,6 +210,27 @@ do
     fi;
   fi;
   
+  if [ "$CG_MPVONLY" == "1" ]; then
+    # Nur die Kette bis zur Minimalparameterform rechnen. Der Dynamik-
+    # Regressor leitet die Dynamik aus dem Energie-Regressor selbst ab
+    # (proc_LagrangeN), er braucht die explizit ausgerechnete Dynamik
+    # nicht. Der Inertialparameter-Regressor (pv2) wird nicht gebraucht,
+    # weil er sich nicht ändert.
+    dateiliste_dyndep=""
+    dateiliste_dyn1=""
+    dateiliste_dyn2=""
+    dateiliste_acc=""
+    dateiliste_plin2="
+      robot_tree_base_parameter_transformations.mpl
+      robot_chain_floatb_rotmat_dynamics_regressor_minpar_corvec.mpl
+      robot_chain_floatb_rotmat_dynamics_regressor_minpar_cormat.mpl
+      robot_chain_floatb_rotmat_dynamics_regressor_minpar_grav.mpl
+      robot_chain_floatb_rotmat_dynamics_regressor_minpar_inertia.mpl
+      robot_chain_floatb_rotmat_dynamics_regressor_minpar_inertiaD.mpl
+      robot_chain_floatb_rotmat_dynamics_regressor_minpar_invdyn.mpl
+    "
+  fi;
+
   # Zusätzliche Maple-Skripte speziell für dieses System (benutzerdefiniert)
   # Für jede Basis-Methode anhängen.
   addlistfile=$repo_pfad/robot_codegen_additional/scripts/${robot_name}_maple_additional_worksheet_list_${basemeth}
@@ -341,6 +372,7 @@ fi;
 dateiliste_jac=""
 for (( ib=0; ib<$robot_NL; ib++ ))
 do
+  if [ "$CG_MPVONLY" == "1" ]; then break; fi;
   dateiliste_jac="$dateiliste_jac
         /robot_tree_rotmat_jacobian_baseframe_body${ib}.mpl
   "

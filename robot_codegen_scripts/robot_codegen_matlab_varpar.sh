@@ -14,6 +14,7 @@ tmp_pfad=$repo_pfad/workdir/tmp/
 
 # Standard-Einstellungen
 CG_KINEMATICSONLY=0
+CG_MPVONLY=0
 
 # Argumente verarbeiten
 # http://stackoverflow.com/questions/192249/how-do-i-parse-command-line-arguments-in-bash
@@ -23,6 +24,9 @@ key="$1"
 case $key in
     --kinematics_only)
     CG_KINEMATICSONLY=1
+    ;;
+    --mpv_only)
+    CG_MPVONLY=1
     ;;
     *)
             # unknown option
@@ -46,6 +50,13 @@ source create_git_versioninfo.sh
 
 # Setze Teilausdrücke zu kompletten Ausdrücken zusammen
 ./robot_codegen_matlab_assemble.sh
+
+if [ "$CG_MPVONLY" == "1" ]; then
+  # Nur die Funktionen der Minimalparameterform exportieren. Alles andere
+  # ist unveraendert und wird nicht neu geschrieben.
+  ./robot_codegen_matlab_paramlin_fixb_varpar.sh
+  return 0 2>/dev/null || exit 0
+fi;
 
 # Erstelle Matlab-Funktionen der Kinematik
 ./robot_codegen_matlab_kinematics_varpar.sh
