@@ -364,7 +364,17 @@ end do:</Text-field>
 </Input>
 </Group>
 <Group view="code" hide-input="false" hide-output="false" labelreference="L2234" drawlabel="true" applyint="true" applyrational="true" applyexponent="false">
-<Input><Text-field prompt="&gt; " style="Maple Input" layout="Normal">jv_s := theta_s*~(Matrix(NJ,1,1)-sigma) + d_s*~sigma - qoffset:</Text-field>
+<Input><Text-field prompt="&gt; " style="Maple Input" layout="Normal"># A static frame (sigma = 2) has no joint variable. Its constant theta
+# and d belong to the frame itself, which is the convention of the
+# numeric function kinconstr_expl_mdh_num_varpar.
+jv_s := Matrix(NJ,1):
+for i from 1 to NJ do
+  if sigma(i,1) = 0 then
+    jv_s(i,1) := theta_s(i,1) - qoffset(i,1):
+  elif sigma(i,1) = 1 then
+    jv_s(i,1) := d_s(i,1) - qoffset(i,1):
+  end if:
+end do:</Text-field>
 </Input>
 </Group>
 <Group view="code" hide-output="false" labelreference="L2238" drawlabel="true" applyint="true" applyrational="true" applyexponent="false">

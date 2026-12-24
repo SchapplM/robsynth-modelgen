@@ -122,7 +122,17 @@ for i from 1 to NSE do
 end do:
 # Koordinaten der offenen Struktur (MDH-Gelenkvariablen)
 # Darstellung der Gelenkvariablen in abhängigkeit der Minimalkoordinaten. Diese Gelenkvariablen sind die Minimalkoordinaten des offenen Systems (ohne Zwangsbedingungen)
-jv_s := theta_s*~(Matrix(NJ,1,1)-sigma) + d_s*~sigma - qoffset:
+# A static frame (sigma = 2) has no joint variable. Its constant theta
+# and d belong to the frame itself, which is the convention of the
+# numeric function kinconstr_expl_mdh_num_varpar.
+jv_s := Matrix(NJ,1):
+for i from 1 to NJ do
+  if sigma(i,1) = 0 then
+    jv_s(i,1) := theta_s(i,1) - qoffset(i,1):
+  elif sigma(i,1) = 1 then
+    jv_s(i,1) := d_s(i,1) - qoffset(i,1):
+  end if:
+end do:
 jv_qs := jv_s: # Initialisierung
 jv_qt := Matrix(NJ,1): # Initialisierung
 ;
