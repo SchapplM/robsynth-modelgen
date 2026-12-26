@@ -10,6 +10,8 @@ simplify2 := proc (Term)
   simplify_tmpvar_c1sum := eval(simplify_tmpvar_c1, simplify_tmpvar_weighting):
   # Perform simplification. Attention: tries to use global variables to simplify the expression
   Term2 := simplify(Term):
+  # simplify of large terms is sometimes negated (seen in Maple 2024)
+  Term2 := simplify2_valuecheck(Term, Term2):
   # Get effort after simplification
   simplify_tmpvar_c2 := add(codegen:-cost~(Term2)): 
   simplify_tmpvar_c2sum := eval(simplify_tmpvar_c2, simplify_tmpvar_weighting):
@@ -18,4 +20,69 @@ simplify2 := proc (Term)
     Term2 := Term:
   end if:
   return Term2:
+end proc:
+
+simplify2_valuecheck := proc (Term, Term2)
+  # Compare original and simplified term entry by entry at two random
+  # points (all names except constants such as Pi). Returns Term2 with the
+  # entries of Term where the values differ. Entries that cannot be
+  # evaluated numerically (e.g. functions of time) are taken unchecked.
+  local simplify_tmpvar_names, simplify_tmpvar_pts, simplify_tmpvar_T,
+    simplify_tmpvar_idx, simplify_tmpvar_v, simplify_tmpvar_r,
+    simplify_tmpvar_nwrong, simplify_tmpvar_k, simplify_tmpvar_differs:
+  simplify_tmpvar_names := indets(map(eval, [convert(Term, list),
+    convert(Term2, list)]), {symbol, indexed}):
+  simplify_tmpvar_names := remove(type, simplify_tmpvar_names, constant):
+  # base names of indexed names (x_all of x_all[1]) are no own variables
+  simplify_tmpvar_names := simplify_tmpvar_names minus map(e -> op(0, e),
+    select(type, simplify_tmpvar_names, indexed)):
+  simplify_tmpvar_r := rand(10^9):
+  simplify_tmpvar_pts := [seq({seq(simplify_tmpvar_v = 1/10 + simplify_tmpvar_r()/10^9,
+    simplify_tmpvar_v in simplify_tmpvar_names)}, simplify_tmpvar_k=1..2)]:
+  simplify_tmpvar_differs := proc (a, b) local p, va, vb:
+    for p in simplify_tmpvar_pts do
+      try # eval(a) first: entries of a Matrix still hold assigned names
+        va := evalf[30](eval(eval(a), p)):
+        vb := evalf[30](eval(eval(b), p)):
+      catch: # e.g. division by zero at this point
+        next:
+      end try:
+      if not type(va, complex(numeric)) or not type(vb, complex(numeric)) then
+        next:
+      end if:
+      # relative tolerance far above the rounding error of 30 digits
+      if abs(va - vb) > 1e-15*max(abs(va), abs(vb), 1e-10) then
+        return true:
+      end if:
+    end do:
+    return false:
+  end proc:
+  if type(Term, rtable) then
+    simplify_tmpvar_T := copy(Term2):
+    simplify_tmpvar_nwrong := 0:
+    simplify_tmpvar_v := [rtable_dims(Term)]:
+    if nops(simplify_tmpvar_v) = 1 then
+      simplify_tmpvar_idx := [seq([simplify_tmpvar_k], simplify_tmpvar_k = simplify_tmpvar_v[1])]:
+    else
+      simplify_tmpvar_idx := [seq(seq([simplify_tmpvar_k, simplify_tmpvar_r], simplify_tmpvar_r = simplify_tmpvar_v[2]),
+        simplify_tmpvar_k = simplify_tmpvar_v[1])]:
+    end if:
+    for simplify_tmpvar_idx in simplify_tmpvar_idx do
+      if simplify_tmpvar_differs(Term[op(simplify_tmpvar_idx)], Term2[op(simplify_tmpvar_idx)]) then
+        simplify_tmpvar_T[op(simplify_tmpvar_idx)] := Term[op(simplify_tmpvar_idx)]:
+        simplify_tmpvar_nwrong := simplify_tmpvar_nwrong + 1:
+      end if:
+    end do:
+  elif type(Term, list) then
+    simplify_tmpvar_T := [seq(`if`(simplify_tmpvar_differs(Term[simplify_tmpvar_k], Term2[simplify_tmpvar_k]),
+      Term[simplify_tmpvar_k], Term2[simplify_tmpvar_k]), simplify_tmpvar_k = 1..nops(Term))]:
+    simplify_tmpvar_nwrong := nops(remove(evalb, zip(`=`, simplify_tmpvar_T, Term2))):
+  else
+    simplify_tmpvar_nwrong := `if`(simplify_tmpvar_differs(Term, Term2), 1, 0):
+    simplify_tmpvar_T := `if`(simplify_tmpvar_nwrong = 1, Term, Term2):
+  end if:
+  if simplify_tmpvar_nwrong > 0 then
+    printf("simplify2: wrong result of simplify in %d entries, original kept there.\n", simplify_tmpvar_nwrong):
+  end if:
+  return simplify_tmpvar_T:
 end proc:
